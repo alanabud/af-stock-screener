@@ -1,0 +1,14 @@
+{
+  "projects": {
+    "default": "af-stock-screener"
+  },
+  "targets": {
+    "af-stock-screener": {
+      "hosting": {
+        "screener": [
+          "af-stock-screener"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+[project]
+name = "af-strategic-stock-screener"
+version = "1.0.0"
+description = "AF Strategic Stock Screener: fundamentals and filing digest from SEC EDGAR public data"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["ruff>=0.6"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["fixtures", "out", "cache"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E701", "E702"]
+
+[tool.ruff.lint.per-file-ignores]
+"tools_qa_sticky.py" = ["E501"]  # embedded JS probe strings
+"pwa/build_dist.py" = ["E501"]  # embedded service-worker JS
+"tests/*" = ["E402", "E501", "E401"]

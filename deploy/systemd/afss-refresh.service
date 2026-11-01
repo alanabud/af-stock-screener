@@ -1,0 +1,9 @@
+[Unit]
+Description=AF Strategic Stock Screener refresh (SEC EDGAR)
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/projects/edgar-screener
+ExecStart=/usr/bin/python3 run.py refresh
+Nice=10

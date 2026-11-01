@@ -1,0 +1,39 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AF Strategic Stock Screener</title>
+<meta name="description" content="Screen, compare and track US public companies with fundamentals sourced directly from SEC EDGAR filings.">
+<meta name="theme-color" content="#FFFFFF"><meta name="color-scheme" content="light">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml"><link rel="icon" href="/icons/favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="AF Screener"><meta name="mobile-web-app-capable" content="yes">
+<link rel="preload" href="/assets/Inter-subset.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="/u/index.json" as="fetch" crossorigin>
+<link rel="stylesheet" href="/app.css?v=__V__">
+<script type="module" src="/app.js?v=__V__"></script>
+</head><body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top" id="top">
+ <div class="top-in">
+  <a class="brand" href="#/" aria-label="AF Strategic Stock Screener home">
+   <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M4 16l5-5 3.5 3L20 7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+   <span class="brand-t">AF Strategic <b>Screener</b></span>
+  </a>
+  <nav class="nav" aria-label="Primary">
+   <a href="#/" data-nav="screen">Screener</a><a href="#/watchlist" data-nav="watchlist">Watchlist <span class="badge" id="wl-count" hidden></span></a><a href="#/compare" data-nav="compare">Compare <span class="badge" id="cmp-count" hidden></span></a>
+  </nav>
+  <div class="omni" id="omni" role="combobox" aria-haspopup="listbox" aria-owns="omni-list" aria-expanded="false">
+   <svg class="omni-ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+   <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Search any company or ticker" aria-label="Search any SEC-registered company by ticker or name" aria-autocomplete="list" aria-controls="omni-list">
+   <kbd class="kbd" aria-hidden="true">/</kbd>
+   <ul class="omni-list" id="omni-list" role="listbox" aria-label="Matching companies" hidden></ul>
+  </div>
+  <span class="net-pill" id="netst" role="status" hidden title="You’re offline. Showing data saved on this device.">Offline<span class="np-l"> · saved data</span></span><button class="acct" id="acct" type="button" aria-haspopup="dialog"><span class="av" id="acct-av" aria-hidden="true" hidden></span><svg class="acct-ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></svg><span class="acct-t" id="acct-t">Workspace</span><svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+ </div>
+</header>
+<main id="main" tabindex="-1"><div class="boot" aria-busy="true"><div class="sk sk-hero"></div><div class="sk sk-row"></div><div class="sk sk-row"></div><div class="sk sk-row"></div></div></main>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<dialog class="modal" id="auth" aria-labelledby="auth-h"></dialog>
+<footer class="foot"><div class="foot-in"><span>Data: SEC EDGAR XBRL filings via data.sec.gov. Figures as reported; not investment advice.</span><span id="foot-gen"></span></div></footer>
+<noscript><p class="nojs">This screener needs JavaScript enabled.</p></noscript>
+</body></html>
