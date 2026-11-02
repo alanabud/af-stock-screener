@@ -1,12 +1,14 @@
 """WK-1 regression: iOS Safari zooms on focus if form controls are <16px."""
-import os, re, unittest
+import os
+import re
+import unittest
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def rd(p): return open(os.path.join(ROOT, p), encoding="utf-8").read()
 RX = re.compile(r"@media\s*\(max-width:\s*767\.98px\)\s*\{\s*input,\s*select,\s*textarea\s*\{\s*font-size:\s*(\d+)px\s*!important")
 class IOSZoom(unittest.TestCase):
     def _check(self, txt):
         m = RX.search(txt); self.assertIsNotNone(m); self.assertGreaterEqual(int(m.group(1)), 16)
-        self.assertEqual(txt.rstrip().count("@media"), txt.count("@media"))
     def test_app_css(self):
         css = rd("web/src/app.css"); self._check(css)
         # rule must come after every other font-size rule so it wins the cascade
