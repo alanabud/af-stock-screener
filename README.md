@@ -27,11 +27,11 @@ SEC needs no secrets; `.env` is git-ignored and must never be committed.
 
 ## Outputs
 - `out/data.json`: data contract for any front-end (see `docs/DATA_CONTRACT.md`).
-- `out/dashboard.html`: iPhone-first design (Morgan spec): white / #000 dark via prefers-color-scheme, up #00C805,
+- `out/dashboard.html`: iPhone-first design (Morgan spec): light mode only (always white), up #00C805,
   down #FF5000, Inter subset (`assets/Inter-subset.woff`, 53 KB), sticky collapsing title, swipeable stat strip,
   list rows with monotone sparklines + sign-colored pills, bottom-sheet detail on phones / side panel on desktop with a
   scrubbable quarterly chart, filings and fundamentals. Stale badge when cached data was served after a failed refresh.
-- URL state: `?expand=AAPL`, `?preset=margin|growth|lev|mega`, `?sort=rev_yoy`, `?theme=dark|light` (preview), `?scrub=0.7`.
+- URL state: `?expand=AAPL`, `?preset=margin|growth|lev|mega`, `?sort=rev_yoy`, `?scrub=0.7`.
 - `logs/screener.jsonl`: JSON-lines logs (ts, level, logger, msg, context).
 
 ## Scheduling (local, not enabled)

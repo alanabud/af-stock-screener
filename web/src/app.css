@@ -400,3 +400,5 @@ td.l>a,.peers a,td a{display:inline-flex;align-items:center;min-height:24px;min-
 .cmp-chip a,.cmp-tbl th a{display:inline-flex;align-items:center;min-height:24px;min-width:24px}
 .legal-nav a{display:inline-flex;align-items:center;min-height:24px}
 .bc-read .bc-open{white-space:nowrap}.bc-read .bc-open svg{width:14px;height:14px;flex:none}
+/* WK-1: iOS Safari focus-zoom guard — form controls >=16px on mobile (no viewport lock) */
+@media (max-width:767.98px){input,select,textarea{font-size:16px!important}}
