@@ -1,6 +1,12 @@
 """v2 browser end-to-end tests against dist-v2 served with the production headers (CSP included).
 Requires Playwright + Chromium (SCREENER_PY venv). Fails loudly if unavailable unless SCREENER_E2E=skip."""
-import json, os, socket, subprocess, sys, time, unittest
+import json
+import os
+import socket
+import subprocess
+import sys
+import time
+import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 try:
@@ -113,7 +119,9 @@ class E2E(unittest.TestCase):
     def test_company_page_depth_and_reasons(self):
         pg = self.page(); self.home(pg, "#/?f=om:30:")
         pg.goto(self.U + "/#/c/0000320193"); pg.wait_for_selector("#mainchart svg")
-        bars = pg.locator("#mainchart a[href*='sec.gov/Archives']"); self.assertGreaterEqual(bars.count(), 10)
+        self.assertGreaterEqual(pg.locator("#mainchart rect.bar[data-u*='sec.gov/Archives']").count(), 10)
+        self.assertEqual(pg.locator("#mainchart svg a").count(), 0)  # v2r8: one chart control, no per-bar links
+        self.assertIn("sec.gov/Archives", pg.get_attribute("#mainchart .bc-open", "href"))
         self.assertIn("Against your current screen", pg.inner_text("main"))
         self.assertEqual(pg.locator("#q-h ~ * , .checks").count() >= 1, True)
         self.assertGreaterEqual(pg.locator(".ratios .ratio").count(), 25)
@@ -160,20 +168,48 @@ class E2E(unittest.TestCase):
         pg = self.page(mobile=True); pg.goto(self.U + "/"); pg.wait_for_selector("#cards .mcard")
         self.assertFalse(pg.evaluate("document.documentElement.scrollWidth > innerWidth + 1"))
         self.assertLess(pg.locator("#cards .mcard").count(), 60)
-        SCAN = "[...document.querySelectorAll('button,a,input,select')].filter(e=>{if(!e.checkVisibility()||e.closest('svg'))return false;e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return r.width&&r.height&&(r.height<24||r.width<24)}).map(e=>e.outerHTML.slice(0,60))"
         for w in (360, 390, 430):
             pg.set_viewport_size({"width": w, "height": 844})
-            pg.goto(self.U + "/"); pg.wait_for_selector("#cards .mcard"); pg.wait_for_selector("#foot-gen a")
-            pg.wait_for_timeout(700)  # let view fade-in transforms settle
-            self.assertEqual(pg.evaluate(SCAN), [], f"home {w}")
-            pg.goto(self.U + "/#/c/0000320193"); pg.wait_for_selector("#q-h")
-            pg.wait_for_timeout(700)  # let view fade-in transforms settle
-            self.assertEqual(pg.evaluate(SCAN), [], f"company {w}")
+            for path, sel in self.TAP_PAGES:
+                pg.goto(self.U + path); pg.wait_for_selector(sel); pg.wait_for_timeout(700)  # let view fade-in transforms settle
+                pg.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)"); pg.wait_for_timeout(150)
+                self.assertEqual(pg.evaluate(self.TAPSCAN), [], f"{path} {w}")
+            pg.goto(self.U + "/#/c/0000320193"); pg.wait_for_selector("#q-h"); pg.wait_for_timeout(700)
             z = pg.locator(".zone")
             if z.count():
                 z.scroll_into_view_if_needed(); z.click(); bb = pg.locator("#zone-tip").bounding_box()
                 self.assertGreaterEqual(bb["x"], 8, f"tip left {w}"); self.assertLessEqual(bb["x"] + bb["width"], w - 8, f"tip right {w}")
                 pg.keyboard.press("Escape")
+
+    TAP_PAGES = (("/", "#cards .mcard"), ("/#/c/0000320193", "#mainchart .bc-ctl"), ("/#/c/0000019617", "#mainchart .bc-ctl"),
+                 ("/#/compare?c=0000320193,0000789019", ".cmp-tbl"), ("/#/legal/terms", ".legal-nav"), ("/#/legal/privacy", ".legal-nav"),
+                 ("/#/legal/disclosures", ".legal-nav"))
+    # Full page, every interactive target (links, buttons, fields, summaries, role=button/slider, focusable controls, chart controls, svg links).
+    # WCAG 2.5.8: a target passes if >=24x24, or if a 24px circle on its centre touches no other target and no other undersized target's circle.
+    TAPSCAN = """(() => { const q = 'a[href],button,input:not([type=hidden]),select,textarea,summary,[role=button],[role=slider],[role=link],[tabindex]:not([tabindex="-1"]),.bc-ctl,svg a';
+      const els = [...document.querySelectorAll(q)].filter(e => e.checkVisibility() && !e.closest('[hidden],[inert]')).map(e => [e, e.getBoundingClientRect()]).filter(([e, r]) => r.width && r.height);
+      const small = els.filter(([e, r]) => r.width < 24 || r.height < 24), C = r => [r.left + r.width / 2, r.top + r.height / 2];
+      const dRect = ([x, y], r) => Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+      return small.filter(([e, r]) => { const c = C(r); return els.some(([o, q2]) => o !== e && !o.contains(e) && !e.contains(o) && (dRect(c, q2) < 12 || (small.some(s => s[0] === o) && Math.hypot(c[0] - C(q2)[0], c[1] - C(q2)[1]) < 24))); })
+        .map(([e, r]) => `${e.tagName}.${e.className.baseVal ?? e.className} ${Math.round(r.width)}x${Math.round(r.height)} ${(e.textContent || '').trim().slice(0, 30)}`); })()"""
+
+    def test_chart_control_keyboard_and_tap(self):
+        for w, mobile in ((390, True), (1280, False)):
+            pg = self.page(mobile=mobile); pg.goto(self.U + "/#/c/0000320193"); pg.wait_for_selector("#mainchart .bc-ctl")
+            ctl = pg.locator("#mainchart .bc-ctl"); n = int(ctl.get_attribute("data-n"))
+            self.assertEqual(ctl.get_attribute("role"), "slider"); self.assertEqual(ctl.get_attribute("tabindex"), "0")
+            self.assertEqual(int(ctl.get_attribute("aria-valuenow")), n)
+            ctl.focus(); pg.keyboard.press("ArrowLeft"); pg.keyboard.press("ArrowLeft")
+            self.assertEqual(int(ctl.get_attribute("aria-valuenow")), n - 2)
+            sel = pg.locator("#mainchart rect.bar.sel"); self.assertEqual(sel.count(), 1)
+            self.assertEqual(pg.get_attribute("#mainchart .bc-open", "href"), sel.get_attribute("data-u"))
+            self.assertEqual(pg.inner_text("#mainchart .bc-v"), sel.get_attribute("data-l"))
+            pg.keyboard.press("Home"); self.assertEqual(ctl.get_attribute("aria-valuenow"), "1")
+            b = pg.locator("#mainchart rect.hit").nth(3).bounding_box(); ctl.scroll_into_view_if_needed(); b = pg.locator("#mainchart rect.hit").nth(3).bounding_box()
+            pg.mouse.click(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2)
+            self.assertEqual(ctl.get_attribute("aria-valuenow"), "4")
+            ob = pg.locator("#mainchart .bc-open").bounding_box(); self.assertGreaterEqual(ob["height"], 44)
+            self.assertEqual(pg.errs, [])
 
     def test_keyboard_jk_enter_escape(self):
         pg = self.home(self.page()); pg.click("h1")

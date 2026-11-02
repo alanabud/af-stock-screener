@@ -6,7 +6,19 @@ Credential: scoped deploy service account ~/.config/af-screener/deploy-sa.json v
 Deploys the v2 app (dist-v2, firebase.v2.json, non-cloud build) to hosting:screener on af-stock-screener only.
 """
 from __future__ import annotations
-import argparse, datetime, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time, urllib.request
+
+import argparse
+import datetime
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROJECT, TARGET, URL = "af-stock-screener", "screener", "https://af-stock-screener.web.app"

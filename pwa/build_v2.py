@@ -16,7 +16,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "pwa"))
-from build_dist import MANIFEST, check_bundle  # noqa: E402
+from build_dist import MANIFEST  # noqa: E402
 
 WEB = os.path.join(ROOT, "web")
 PROJECT = "af-stock-screener"

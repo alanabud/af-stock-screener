@@ -133,7 +133,7 @@ tbody tr:hover .co-n{color:var(--accent-ink)}
 .seg button{border:0;background:transparent;padding:5px 10px;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;color:var(--muted);min-height:28px}
 .seg button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:var(--sh-1)}
 .chart{position:relative;width:100%}
-.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart>svg,.chart .bc-ctl>svg{display:block;width:100%;height:auto;overflow:visible}
 .chart .gl{stroke:var(--line-2)}.chart .ax{font-size:11px;fill:var(--muted)}
 .chart .bar{transition:opacity var(--t);transform-origin:bottom;animation:grow .6s var(--e) both}
 .chart .ln{stroke-dasharray:2000;stroke-dashoffset:2000;animation:draw 1s var(--e) forwards}
@@ -324,8 +324,8 @@ main:focus,main:focus-visible{outline:none}
 /* Parker D1-D5 */
 .d-grid>*,.d-grid .card,.card-h>*{min-width:0;max-width:100%}
 .card-h{flex-wrap:wrap;gap:10px;min-width:0}
-#mainchart,#mainchart svg,.d-grid svg{max-width:100%}
-#mainchart svg{width:100%;height:auto;display:block}
+#mainchart,#mainchart .bc-ctl>svg,.d-grid svg{max-width:100%}
+#mainchart .bc-ctl>svg{width:100%;height:auto;display:block}
 .seg-sc{position:relative;max-width:100%;min-width:0}
 .seg-sc .seg{max-width:100%;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .seg-sc .seg::-webkit-scrollbar{display:none}
@@ -389,3 +389,14 @@ details.legal-n.notice-m{color:var(--ink-2,#374151)}
 .crumbs a,.foot a,#foot-gen a{display:inline-flex;align-items:center;min-height:24px;min-width:24px;padding:0 2px}
 @media (max-width:720px){.zone-w,.ratio b{position:static}.ratio{position:relative}.zone-tip{left:auto;right:0;top:calc(100% - 4px);width:min(280px,100%)}}
 td.l>a,.peers a,td a{display:inline-flex;align-items:center;min-height:24px;min-width:24px}
+/* v2r8: single chart control (WCAG 2.5.8), tap targets */
+.bc-ctl{position:relative;cursor:pointer;touch-action:pan-y;border-radius:8px;outline:none}
+.bc-ctl:focus-visible{outline:2px solid var(--accent-ink);outline-offset:4px}
+.chart rect.bar.sel{stroke:var(--ink);stroke-width:2}
+.bc-read{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:14px}
+.bc-read .bc-v{font-weight:600;font-variant-numeric:tabular-nums}
+.bc-read .bc-open{min-height:44px;display:inline-flex;align-items:center;gap:6px}
+.fold>summary{min-height:44px;display:flex;align-items:center}
+.cmp-chip a,.cmp-tbl th a{display:inline-flex;align-items:center;min-height:24px;min-width:24px}
+.legal-nav a{display:inline-flex;align-items:center;min-height:24px}
+.bc-read .bc-open{white-space:nowrap}.bc-read .bc-open svg{width:14px;height:14px;flex:none}

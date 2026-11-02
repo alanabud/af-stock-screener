@@ -1,5 +1,7 @@
 import time
+
 from playwright.sync_api import sync_playwright
+
 U = "http://127.0.0.1:8765"; O = "out/v2-"
 with sync_playwright() as p:
     b = p.chromium.launch()

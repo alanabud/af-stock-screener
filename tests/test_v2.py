@@ -1,5 +1,13 @@
 """v2 (all-filer) data pipeline, bundle, hosting config and rules: static checks. No network."""
-import glob, gzip, hashlib, json, os, re, sys, unittest, zipfile
+import glob
+import gzip
+import hashlib
+import json
+import os
+import re
+import sys
+import unittest
+import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -240,8 +248,8 @@ class Bundle(unittest.TestCase):
     def test_rollback_build6_untouched(self):
         # v1 build 6 (Hosting version d7a598a8812bc71e) is the rollback target; its local folder must stay byte-identical
         p = os.path.join(ROOT, "dist", "index.html")
-        if os.path.isfile(p):
-            self.assertEqual(hashlib.sha256(open(p, "rb").read()).hexdigest(), "c7e64e474c02131cf066a3f29671a64d4afea27a232026ad90040cd11a5d2ddc")
+        self.assertTrue(os.path.isfile(p), "rollback build 6 missing locally: " + p)  # missing = FAIL, never a silent pass
+        self.assertEqual(hashlib.sha256(open(p, "rb").read()).hexdigest(), "c7e64e474c02131cf066a3f29671a64d4afea27a232026ad90040cd11a5d2ddc")
 
 
 NOTICE = ("For informational purposes only. Not investment advice and not a recommendation to buy, sell or hold any security. "
@@ -271,7 +279,9 @@ class Compliance(unittest.TestCase):
             self.assertIsNone(_re.search(w, txt, _re.I), w)
 
     def test_bulk_uses_shared_ua_and_token_bucket(self):
-        import bulk, config, edgar
+        import bulk
+        import config
+        import edgar
         self.assertEqual(bulk.UA, config.load().user_agent); config.validate_user_agent(bulk.UA)
         self.assertIsInstance(bulk.BUCKET, edgar.TokenBucket); self.assertLessEqual(bulk.BUCKET.rate, config.SEC_MAX_RPS)
         src = open(os.path.join(ROOT, "bulk.py")).read()
@@ -289,7 +299,8 @@ class Compliance(unittest.TestCase):
             def read(self, n): return b""
         def fake_open(req, timeout=0):
             calls.append(("open", req.get_header("User-agent"))); return Resp()
-        import tempfile, unittest.mock as M
+        import tempfile
+        import unittest.mock as M
         with tempfile.TemporaryDirectory() as d, M.patch.object(bulk, "BULK", d), M.patch.object(bulk, "BUCKET", FakeBucket()), \
                 M.patch("urllib.request.urlopen", fake_open), M.patch("zipfile.ZipFile"), M.patch("os.replace"):
             bulk.download()

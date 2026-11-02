@@ -315,7 +315,7 @@ async function drawSaved() {
 // Form markup, copy and submit handler live in the lazy waitlist-ui chunk; flag OFF ships and loads none of it.
 function proHTML(src) { return `<div class="pro-slot" data-src="${src}"></div>`; }
 
-/* ---------------- charts (SVG; every bar links to its source filing) ---------------- */
+/* ---------------- charts (SVG; one chart control selects a bar and opens its source filing) ---------------- */
 const RC = new Map(); let rcN = 0, rcRO = null;
 function rc(fn) { const id = 'rc' + (++rcN); RC.set(id, fn); return `<div class="rchart" data-rc="${id}">${fn(960)}</div>`; }
 function xEvery(n, iw, minPx) { return Math.max(1, Math.ceil(n / Math.max(1, Math.floor(iw / minPx)))); }
@@ -324,7 +324,7 @@ function mountCharts(root = document) {
   root.querySelectorAll('.rchart[data-rc]').forEach(el => { paintRC(el); rcRO?.observe(el); });
   for (const k of RC.keys()) if (!document.querySelector(`[data-rc="${k}"]`)) RC.delete(k);
 }
-function paintRC(el) { const fn = RC.get(el.dataset.rc), w = Math.round(el.clientWidth); if (!fn || !w || +el.dataset.w === w) return; el.dataset.w = w; el.innerHTML = fn(Math.max(240, w)); el.querySelectorAll('.sw,.dotc').forEach(x => { x.style.background = x.dataset.c; }); }
+function paintRC(el) { const fn = RC.get(el.dataset.rc), w = Math.round(el.clientWidth); if (!fn || !w || +el.dataset.w === w) return; el.dataset.w = w; el.innerHTML = fn(Math.max(240, w)); el.querySelectorAll('.sw,.dotc').forEach(x => { x.style.background = x.dataset.c; }); const c = el.querySelector('.bc-ctl'); if (c) { wireBarCharts(); bcSelect(c, el.dataset.sel ? +el.dataset.sel : +c.dataset.n - 1); } }
 function axis(lo, span, y, f, W, pad, nar) { return (nar ? [0, .5, 1] : [0, .25, .5, .75, 1]).map(t => lo + t * span).map(t => `<line class="gl" x1="${pad.l}" x2="${W - pad.r}" y1="${y(t).toFixed(1)}" y2="${y(t).toFixed(1)}"/><text class="ax" x="${pad.l - 8}" y="${(y(t) + 4).toFixed(1)}" text-anchor="end">${esc(f(t))}</text>`).join(''); }
 function valueLabels(series, { y, bw, pad, f, n1, showV, lo, span, h, nar }) {
   const tw = t => t.length * 6.6 + 4, hit = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
@@ -345,11 +345,36 @@ function barChartW(series, { cik, unit = 'usd', color = '#00A804', h = 220, labe
   const vals = series.map(s => s[1]), lo = Math.min(0, ...vals), hi = Math.max(0, ...vals), span = hi - lo || 1;
   const nb = lo < 0 ? 18 : 0, ph = ih - nb, y = v => pad.t + ph - (v - lo) / span * ph, bw = iw / series.length, every = xEvery(series.length, iw, series.length > 10 && label.startsWith('Quarterly') ? 52 : 36);
   const lw = Math.max(...vals.map(v => f(v).length)) * 6.6 + 6, vstep = Math.max(1, Math.ceil(lw / bw)), n1 = series.length - 1, showV = i => series.length <= 16 && (n1 - i) % vstep === 0;
-  return `<div class="chart"><svg viewBox="0 0 ${W} ${h}" role="group" aria-label="${esc(label)}: ${esc(series.map(s => `${s[0]} ${f(s[1])}`).join(', '))}">${axis(lo, span, y, f, W, pad, nar)}
+  const lab = i => `${esc(date(series[i][0]))}: ${esc(f(series[i][1]))}`;
+  return `<div class="chart bchart"><div class="bc-ctl" tabindex="0" role="slider" aria-label="${esc(label)}. Use arrow keys to choose a period" aria-valuemin="1" aria-valuemax="${series.length}" aria-valuenow="${series.length}" aria-valuetext="Period ending ${lab(n1)}" data-pl="${pad.l}" data-bw="${bw.toFixed(3)}" data-vw="${W}" data-n="${series.length}">
+   <svg viewBox="0 0 ${W} ${h}" aria-hidden="true">${axis(lo, span, y, f, W, pad, nar)}
    ${series.map((s, i) => { const x = pad.l + i * bw + bw * .18, top = Math.min(y(s[1]), y(0)), bh = Math.max(1, Math.abs(y(s[1]) - y(0)));
-     return `<a href="${secUrl(cik, s[2])}" target="_blank" rel="noopener" aria-label="${esc(date(s[0]))}: ${esc(f(s[1]))}. Open SEC filing" data-tip="Period ending ${esc(date(s[0]))} · opens SEC filing|${esc(f(s[1]))}"><rect class="bar" x="${x.toFixed(1)}" y="${top.toFixed(1)}" width="${(bw * .64).toFixed(1)}" height="${bh.toFixed(1)}" rx="4" fill="${i === series.length - 1 ? (s[1] < 0 ? '#E04800' : color) : '#D9DCE1'}"/><rect class="hit" x="${(pad.l + i * bw).toFixed(1)}" y="${pad.t}" width="${bw.toFixed(1)}" height="${ih}"><title>${esc(date(s[0]))}: ${esc(f(s[1]))}</title></rect></a>${(n1 - i) % every === 0 ? `<text class="ax" x="${(x + bw * .32).toFixed(1)}" y="${h - 6}" text-anchor="middle">${esc(series.length > 10 && unit !== 'ps' && label.startsWith('Quarterly') ? s[0].slice(2, 7) : "'" + s[0].slice(2, 4))}</text>` : ''}`; }).join('')}
-   <g class="vls" aria-hidden="true">${valueLabels(series, { y, bw, pad, f, n1, showV, lo, span, h, nar })}</g>
-  </svg><div class="tip" aria-hidden="true"></div></div>`;
+     return `<rect class="bar" data-i="${i}" data-u="${esc(secUrl(cik, s[2]))}" data-l="Period ending ${lab(i)}" data-f="${esc(s[2] ? 'Open ' + (label.startsWith('Quarterly') ? 'quarterly' : 'annual') + ' filing' : 'Open filings')}" x="${x.toFixed(1)}" y="${top.toFixed(1)}" width="${(bw * .64).toFixed(1)}" height="${bh.toFixed(1)}" rx="4" fill="${i === series.length - 1 ? (s[1] < 0 ? '#E04800' : color) : '#D9DCE1'}"/><rect class="hit" x="${(pad.l + i * bw).toFixed(1)}" y="${pad.t}" width="${bw.toFixed(1)}" height="${ih}" data-tip="Period ending ${esc(date(s[0]))}|${esc(f(s[1]))}"/>${(n1 - i) % every === 0 ? `<text class="ax" x="${(x + bw * .32).toFixed(1)}" y="${h - 6}" text-anchor="middle">${esc(series.length > 10 && unit !== 'ps' && label.startsWith('Quarterly') ? s[0].slice(2, 7) : "'" + s[0].slice(2, 4))}</text>` : ''}`; }).join('')}
+   <g class="vls">${valueLabels(series, { y, bw, pad, f, n1, showV, lo, span, h, nar })}</g>
+  </svg></div><div class="tip" aria-hidden="true"></div>
+  <div class="bc-read"><span class="bc-v" aria-live="polite">Period ending ${lab(n1)}</span><a class="btn sm bc-open" href="${esc(secUrl(cik, series[n1][2]))}" target="_blank" rel="noopener">Open filing ${ICON.ext}</a></div></div>`;
+}
+/* one focusable control per bar chart: tap/drag selects a bar, arrows/Home/End move, readout + one Open filing link */
+function bcSelect(ctl, i, focus) {
+  const n = +ctl.dataset.n; i = Math.max(0, Math.min(n - 1, i));
+  const bars = ctl.querySelectorAll('rect.bar'), b = bars[i]; if (!b) return;
+  bars.forEach(x => x.classList.toggle('sel', x === b));
+  const rc = ctl.closest('.rchart'); if (rc) rc.dataset.sel = i;
+  ctl.setAttribute('aria-valuenow', i + 1); ctl.setAttribute('aria-valuetext', b.dataset.l);
+  const rd = ctl.parentNode.querySelector('.bc-read'); rd.querySelector('.bc-v').textContent = b.dataset.l;
+  const a = rd.querySelector('.bc-open'); a.href = b.dataset.u; a.firstChild.textContent = b.dataset.f + ' ';
+  if (focus) ctl.focus();
+}
+function bcIndex(ctl, x) { const r = ctl.querySelector('svg').getBoundingClientRect(); return Math.floor(((x - r.left) / r.width * +ctl.dataset.vw - +ctl.dataset.pl) / +ctl.dataset.bw); }
+function wireBarCharts() {
+  if (document.__bc) return; document.__bc = true;
+  document.addEventListener('pointerdown', e => { const c = e.target.closest?.('.bc-ctl'); if (!c) return; bcSelect(c, bcIndex(c, e.clientX), true); c.__drag = e.pointerId; });
+  document.addEventListener('pointermove', e => { const c = e.target.closest?.('.bc-ctl'); if (c && c.__drag === e.pointerId && e.buttons) bcSelect(c, bcIndex(c, e.clientX)); });
+  document.addEventListener('pointerup', e => { const c = e.target.closest?.('.bc-ctl'); if (c) c.__drag = null; });
+  document.addEventListener('keydown', e => { const c = e.target.closest?.('.bc-ctl'); if (!c) return;
+    const i = +c.getAttribute('aria-valuenow') - 1, n = +c.dataset.n, k = { ArrowLeft: i - 1, ArrowDown: i - 1, ArrowRight: i + 1, ArrowUp: i + 1, Home: 0, End: n - 1, PageUp: i + 3, PageDown: i - 3 }[e.key];
+    if (k !== undefined) { e.preventDefault(); e.stopPropagation(); bcSelect(c, k); }
+    else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); c.parentNode.querySelector('.bc-open').click(); } }, true);
 }
 function lineChart(lines, o = {}) { return rc(W => lineChartW(lines, o, W)); }
 function lineChartW(lines, { h = 220, label = '', unit = 'pct' } = {}, W = 960) {
@@ -405,7 +430,7 @@ async function renderCompany(cik) {
   ${reasons.length ? `<section class="panel card mt" aria-labelledby="chk-h"><div class="card-h"><h2 class="h3" id="chk-h">Against your current screen</h2><span class="pill ${reasons.every(r => r.ok) ? 'up' : 'down'}">${reasons.filter(r => r.ok).length} of ${reasons.length} pass</span></div><ul class="checks">${reasons.map(r => `<li class="${r.ok ? 'up' : 'down'}">${r.ok ? ICON.ok : ICON.x}<span>${esc(r.why)}</span></li>`).join('')}</ul></section>` : ''}
   <div class="d-grid">
    <section class="panel card span2" aria-labelledby="ch-h"><div class="card-h"><h2 class="h3" id="ch-h">Revenue</h2><div class="seg-sc"><div class="seg" role="group" aria-label="Chart metric" id="seg">${[['rev', 'Revenue'], ['ni', 'Net income'], ['oi', 'Operating income'], ['fcf', 'Free cash flow'], ['eps', 'EPS'], ['q_rev', 'Quarterly']].map(([k, l], j) => `<button type="button" data-k="${k}" aria-pressed="${j === 0}">${l}</button>`).join('')}</div></div></div>
-    <div id="mainchart"></div><p class="note">Select a bar to open the SEC filing it was reported in. ${(d.s.rev || []).length} fiscal years on record.</p></section>
+    <div id="mainchart"></div><p class="note">Tap or use arrow keys to choose a year, then open the SEC filing it was reported in. ${(d.s.rev || []).length} fiscal years on record.</p></section>
    <section class="panel card span2" aria-labelledby="mg-h"><div class="card-h"><h2 class="h3" id="mg-h">Margins</h2></div>${lineChart(marginLines(d), { h: 240, label: 'Gross, operating and net margin by fiscal year' })}${d.gp_src && !['GrossProfit', 'derived'].includes(d.gp_src) ? '<p class="note">Gross margin is not shown: it is not meaningful for banks, insurers and other financial companies.</p>' : ''}</section>
    <section class="panel card span2" aria-labelledby="rt-h"><div class="card-h"><h2 class="h3" id="rt-h">Cash returned to shareholders</h2><span class="mut">Dividends + buybacks</span></div>${barChart(ret, { cik, color: '#2F6BFF', h: 240, label: 'Dividends plus buybacks by fiscal year' })}</section>
    <section class="panel card" aria-labelledby="kr-h"><div class="card-h"><h2 class="h3" id="kr-h">Key ratios</h2><span class="mut">FY ${esc(d.fy.slice(0, 4))}</span></div><div class="ratios">${['gm', 'om', 'nm', 'em', 'fm', 'roe', 'roa', 'roic', 'cagr3', 'cagr5', 'epscagr3', 'de', 'nde', 'icov', 'cr', 'qr', 'at', 'rdp', 'sgap', 'sbcp', 'capexp', 'fcfconv', 'etr', 'payout', 'dil', 'bvps', 'fcfps', 'gwa'].map(k => `<div class="ratio"><span>${esc(lbl(k))}</span><b class="num">${esc(fv(k, m[k]))}</b></div>`).join('')}</div></section>

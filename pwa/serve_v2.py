@@ -1,5 +1,10 @@
 """Local preview of dist-v2 with the exact Firebase headers from firebase.v2.json (CSP etc.)."""
-import fnmatch, http.server, json, os, sys
+import fnmatch
+import http.server
+import json
+import os
+import sys
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CFG = json.load(open(os.path.join(ROOT, "firebase.v2.json")))["hosting"]
 PUB = os.path.join(ROOT, CFG["public"])

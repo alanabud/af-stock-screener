@@ -1,5 +1,11 @@
 """Pro waitlist: flag OFF by default (nothing rendered, nothing loaded); flag ON verified end-to-end on the LOCAL Firestore emulator."""
-import json, os, re, shutil, subprocess, unittest
+import json
+import os
+import re
+import shutil
+import subprocess
+import unittest
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 JAVA = os.environ.get("SCREENER_JAVA_HOME", "/workspace/jre")
 PY = os.environ.get("SCREENER_PY", "/workspace/qa-venv/bin/python")

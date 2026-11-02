@@ -13,10 +13,11 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - run: pip install "ruff>=0.6"
       - run: ruff check .
-      - run: python -W ignore -m unittest discover -s tests -v
+      - name: Offline tests (no SEC network, no secrets)
+        run: python -W ignore tests/ci_offline.py

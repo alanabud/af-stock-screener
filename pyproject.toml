@@ -15,7 +15,7 @@ extend-exclude = ["fixtures", "out", "cache"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]
-ignore = ["E701", "E702"]
+ignore = ["E701", "E702", "E501", "B905", "E741", "E731", "B007"]  # dense single-line UI/data code; zip() lengths are paired by construction
 
 [tool.ruff.lint.per-file-ignores]
 "tools_qa_sticky.py" = ["E501"]  # embedded JS probe strings
