@@ -230,11 +230,88 @@ class Bundle(unittest.TestCase):
         for w in ("lorem", "demo", "coming soon", "todo", "placeholder text", "sample data"):
             self.assertNotIn(w, txt.replace("demo-af-screener", ""), w)
 
-    @unittest.skipIf(os.environ.get("SCREENER_STAGED") == "1", "staged daily build rebuilds dist/ by design")
-    def test_live_build6_untouched(self):
+    def test_deployable_is_non_cloud_v2(self):
+        # replaces the build-6-frozen check (v2 is live since 2026-11-01); holds in staged daily runs too
+        self.assertEqual(json.load(open(os.path.join(DIST, "firebase-config.json"))), {"enabled": False})
+        cfg = json.load(open(os.path.join(ROOT, "firebase.v2.json")))["hosting"]
+        self.assertEqual((cfg["public"], cfg["target"]), ("dist-v2", "screener"))
+
+
+    def test_rollback_build6_untouched(self):
+        # v1 build 6 (Hosting version d7a598a8812bc71e) is the rollback target; its local folder must stay byte-identical
         p = os.path.join(ROOT, "dist", "index.html")
         if os.path.isfile(p):
             self.assertEqual(hashlib.sha256(open(p, "rb").read()).hexdigest(), "c7e64e474c02131cf066a3f29671a64d4afea27a232026ad90040cd11a5d2ddc")
+
+
+NOTICE = ("For informational purposes only. Not investment advice and not a recommendation to buy, sell or hold any security. "
+          "Figures are taken from company filings on SEC EDGAR and may be delayed, incomplete or inaccurate. AF Strategic Technologies "
+          "is not affiliated with or endorsed by the U.S. SEC. Do your own research and consult a licensed financial advisor before making investment decisions.")
+
+
+class Compliance(unittest.TestCase):
+    """Casey v2r3 LIVE notes: approved notice verbatim, neutral scores, no advice/alert language, SEC fair access in bulk.py."""
+    SRC = open(os.path.join(ROOT, "web", "src", "app.js")).read()
+
+    def test_notice_verbatim_in_source(self):
+        self.assertIn("const NOTICE = '" + NOTICE + "';", self.SRC)
+
+    def test_scores_have_no_good_bad_colors(self):
+        self.assertNotIn("m.pf >= 7 ? 'up'", self.SRC); self.assertNotIn("az.zone === 'Safe' ? 'up'", self.SRC)
+        self.assertNotIn("v ? 'up' : 'down'", self.SRC)
+
+    def test_no_advice_alert_or_signal_language(self):
+        import re as _re
+        html = open(os.path.join(ROOT, "web", "src", "index.html")).read()
+        txt = _re.sub(r"\b(NOTICE|ZONE_NOTE) = '[^']*'", "", self.SRC + html)  # approved legal strings only
+        txt = txt.replace("a recommendation to buy, sell or hold any security", "")  # legal disclaimer phrasing itself
+        txt = _re.sub(r'role="alert"', "", txt)
+        for w in (r"\bbuy\b", r"\bsell\b", r"strong buy", r"\bsignals?\b", r"\balerts?\b", r"price target", r"outperform", r"undervalued",
+                  r"overvalued", r"\brecommend", r"\brating\b", r"bullish", r"bearish", r"top picks?"):
+            self.assertIsNone(_re.search(w, txt, _re.I), w)
+
+    def test_bulk_uses_shared_ua_and_token_bucket(self):
+        import bulk, config, edgar
+        self.assertEqual(bulk.UA, config.load().user_agent); config.validate_user_agent(bulk.UA)
+        self.assertIsInstance(bulk.BUCKET, edgar.TokenBucket); self.assertLessEqual(bulk.BUCKET.rate, config.SEC_MAX_RPS)
+        src = open(os.path.join(ROOT, "bulk.py")).read()
+        self.assertLess(src.index("BUCKET.acquire()"), src.index("urllib.request.urlopen"))
+        self.assertEqual(src.count("urlopen("), 1)
+
+    def test_bulk_download_throttled(self):
+        import bulk
+        calls = []
+        class FakeBucket:
+            def acquire(self): calls.append("acquire")
+        class Resp:
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+            def read(self, n): return b""
+        def fake_open(req, timeout=0):
+            calls.append(("open", req.get_header("User-agent"))); return Resp()
+        import tempfile, unittest.mock as M
+        with tempfile.TemporaryDirectory() as d, M.patch.object(bulk, "BULK", d), M.patch.object(bulk, "BUCKET", FakeBucket()), \
+                M.patch("urllib.request.urlopen", fake_open), M.patch("zipfile.ZipFile"), M.patch("os.replace"):
+            bulk.download()
+        self.assertEqual([c if c == "acquire" else c[0] for c in calls], ["acquire", "open", "acquire", "open"])
+        self.assertTrue(all(c[1] == bulk.UA for c in calls if c != "acquire"))
+
+    def test_altman_zone_neutral_footnoted_never_ranked(self):
+        Z = "Altman Z-score zone, a statistical model from filed financials, not a prediction, rating or recommendation."
+        self.assertIn("const ZONE_NOTE = '" + Z + "';", self.SRC)
+        self.assertIn('<button type="button" class="zone" aria-expanded="false" aria-controls="zone-tip" aria-describedby="zone-fn">', self.SRC)
+        self.assertIn('<span class="zone-tip" id="zone-tip" role="tooltip" hidden>${esc(ZONE_NOTE)}</span>', self.SRC)
+        self.assertNotIn("az.zone === ", self.SRC)                    # no colour/logic keyed on the zone
+        self.assertEqual(self.SRC.count("az.zone"), 3)                # display + footnote guard only
+        self.assertNotIn("['az', 2.6", self.SRC)                      # no preset screen keyed to the Safe threshold
+        idx = json.load(open(os.path.join(ROOT, "dist-v2", "u", "index.json")))
+        self.assertFalse([c for c in idx.get("cols", []) if "zone" in c.lower()])  # zone not in the screenable/sortable index
+
+    def test_daily_gate_requires_every_test(self):
+        src = open(os.path.join(ROOT, "scripts", "daily_refresh.py")).read()
+        m = re.search(r"EXPECT_PASS, EXPECT_SKIP_MAX = (\d+), (\d+)", src); self.assertEqual(m.group(2), "0")
+        self.assertGreaterEqual(int(m.group(1)), 138)
+        self.assertIn("sk != 0", src)
 
 
 class Rules(unittest.TestCase):

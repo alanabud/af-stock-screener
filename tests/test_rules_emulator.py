@@ -13,4 +13,4 @@ class RulesEmulator(unittest.TestCase):
                             "cd web && node --test test/rules.test.mjs"], cwd=ROOT, env=env, capture_output=True, text=True, timeout=300)
         out = r.stdout + r.stderr
         self.assertIn("# fail 0", out, out[-1500:])
-        self.assertRegex(out, r"# pass 1[3-9]")
+        self.assertRegex(out, r"# pass 1[6-9]")

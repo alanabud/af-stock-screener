@@ -107,7 +107,7 @@ class E2E(unittest.TestCase):
             pg.click("#csv")
         txt = open(d.value.path(), encoding="utf-8-sig").read().splitlines()
         self.assertTrue(txt[0].startswith("Ticker,Company,CIK"))
-        self.assertEqual(len([l for l in txt[1:] if l and not l.startswith('"Source')]), n)
+        self.assertEqual(len([l for l in txt[1:] if l and not l.startswith(('"Source', '"For informational'))]), n)
         self.assertGreaterEqual(len(txt[0].split(",")), 47)
 
     def test_company_page_depth_and_reasons(self):
@@ -160,8 +160,20 @@ class E2E(unittest.TestCase):
         pg = self.page(mobile=True); pg.goto(self.U + "/"); pg.wait_for_selector("#cards .mcard")
         self.assertFalse(pg.evaluate("document.documentElement.scrollWidth > innerWidth + 1"))
         self.assertLess(pg.locator("#cards .mcard").count(), 60)
-        small = pg.evaluate("[...document.querySelectorAll('button,a,input,select')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.height&&r.top<innerHeight&&(r.height<24||r.width<24)}).map(e=>e.outerHTML.slice(0,60))")
-        self.assertEqual(small, [])
+        SCAN = "[...document.querySelectorAll('button,a,input,select')].filter(e=>{if(!e.checkVisibility()||e.closest('svg'))return false;e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return r.width&&r.height&&(r.height<24||r.width<24)}).map(e=>e.outerHTML.slice(0,60))"
+        for w in (360, 390, 430):
+            pg.set_viewport_size({"width": w, "height": 844})
+            pg.goto(self.U + "/"); pg.wait_for_selector("#cards .mcard"); pg.wait_for_selector("#foot-gen a")
+            pg.wait_for_timeout(700)  # let view fade-in transforms settle
+            self.assertEqual(pg.evaluate(SCAN), [], f"home {w}")
+            pg.goto(self.U + "/#/c/0000320193"); pg.wait_for_selector("#q-h")
+            pg.wait_for_timeout(700)  # let view fade-in transforms settle
+            self.assertEqual(pg.evaluate(SCAN), [], f"company {w}")
+            z = pg.locator(".zone")
+            if z.count():
+                z.scroll_into_view_if_needed(); z.click(); bb = pg.locator("#zone-tip").bounding_box()
+                self.assertGreaterEqual(bb["x"], 8, f"tip left {w}"); self.assertLessEqual(bb["x"] + bb["width"], w - 8, f"tip right {w}")
+                pg.keyboard.press("Escape")
 
     def test_keyboard_jk_enter_escape(self):
         pg = self.home(self.page()); pg.click("h1")
@@ -273,6 +285,56 @@ class E2E(unittest.TestCase):
                     self.assertGreaterEqual(r["n"], 1, tag); self.assertEqual(r["bad"], [], tag); self.assertEqual(r["out"], 0, tag)
                     self.assertIsNotNone(pg.query_selector("#mainchart text.vl.last"), tag)
 
+    def test_casey_notice_and_neutral_scores(self):
+        from test_v2 import NOTICE
+        pg = self.home(self.page())
+        self.assertEqual(pg.inner_text("#legal-n").strip(), NOTICE); self.assertTrue(pg.is_visible("#legal-n"))
+        self.assertGreaterEqual(float(pg.evaluate("getComputedStyle(document.querySelector('#legal-n')).fontSize")[:-2]), 14)
+        with pg.expect_download() as dl: pg.click("#csv")
+        self.assertIn(NOTICE, open(dl.value.path(), encoding="utf-8").read())
+        for cik in ("0000320193", "0000034088"):
+            pg.goto(self.U + "/#/c/" + cik); pg.wait_for_selector("#q-h")
+            self.assertEqual(pg.inner_text("#legal-c").strip(), NOTICE)
+            pill = pg.locator("[aria-labelledby=q-h] .pill").first
+            self.assertEqual(pill.evaluate("e => getComputedStyle(e).backgroundColor"), "rgb(242, 243, 245)")
+            self.assertEqual(pg.locator("[aria-labelledby=q-h] .up, [aria-labelledby=q-h] .down").count(), 0)
+            cols = set(pg.evaluate("[...document.querySelectorAll('[aria-labelledby=q-h] li, [aria-labelledby=q-h] li svg, [aria-labelledby=q-h] .ratio b')].map(e => getComputedStyle(e).color)"))
+            for c in cols:
+                r, g, b = [int(x) for x in c[c.index("(") + 1:c.index(")")].split(",")[:3]]
+                self.assertLess(max(r, g, b) - min(r, g, b), 40, c)  # greys only, no green/red coding
+        pg.goto(self.U + "/#/legal/disclosures"); pg.wait_for_selector("#legal-d"); self.assertEqual(pg.inner_text("#legal-d").strip(), NOTICE)
+        m = self.page(mobile=True); m.goto(self.U + "/"); m.wait_for_selector("#legal-m summary")
+        self.assertEqual(m.inner_text("#legal-m summary").strip(), "For informational purposes only. Not investment advice and not a recommendation to buy, sell or hold any security.")
+        self.assertGreaterEqual(m.locator("#legal-m summary").bounding_box()["height"], 44)
+        self.assertIn("Not investment advice", m.inner_text(".hero details.notice-m:not(#legal-m) summary"))
+        m.click("#legal-m summary"); self.assertEqual(" ".join(m.inner_text("#legal-m").split()), NOTICE)
+
+    def test_waitlist_flag_off_renders_nothing(self):
+        for mob in (False, True):
+            pg = self.page(mobile=mob); pg.goto(self.U + "/"); pg.wait_for_selector("#tb tr[data-cik], #cards .mcard")
+            self.assertEqual(pg.locator(".pro, #pro-f, #pro-e").count(), 0)
+            self.assertFalse(pg.evaluate("[...document.scripts].some(s => s.src.includes('waitlist'))"))
+            self.assertNotIn("waitlist", pg.content().lower())
+
+    def test_altman_zone_tooltip_and_neutral(self):
+        Z = "Altman Z-score zone, a statistical model from filed financials, not a prediction, rating or recommendation."
+        pg = self.page(); seen = 0
+        for cik in ("0000320193", "0001018724", "0000789019", "0000104169"):
+            pg.goto(self.U + "/#/c/" + cik); pg.wait_for_selector("#q-h")
+            if pg.locator(".zone").count():
+                seen += 1
+                self.assertEqual(pg.inner_text("#zone-tip").strip(), Z); self.assertFalse(pg.is_visible("#zone-tip"))
+                self.assertEqual(pg.evaluate("document.querySelector('.zone').tagName"), "BUTTON")
+                pg.click(".zone"); self.assertTrue(pg.is_visible("#zone-tip")); self.assertEqual(pg.get_attribute(".zone", "aria-expanded"), "true")
+                pg.keyboard.press("Escape"); self.assertFalse(pg.is_visible("#zone-tip"))
+                pg.focus(".zone"); pg.keyboard.press("Enter"); self.assertTrue(pg.is_visible("#zone-tip")); pg.keyboard.press("Escape")
+                self.assertEqual(pg.inner_text("#zone-fn").strip(), "* " + Z)
+                c = pg.evaluate("getComputedStyle(document.querySelector('.zone')).color")
+                r, g, b = [int(x) for x in c[c.index("(") + 1:c.index(")")].split(",")[:3]]; self.assertLess(max(r, g, b) - min(r, g, b), 40, c)
+        self.assertGreater(seen, 0)
+        pg.goto(self.U + "/"); pg.wait_for_selector("#tb tr[data-cik]")
+        self.assertNotIn("zone", pg.inner_text("#th").lower()); self.assertNotIn("zone", pg.inner_text("#addf").lower())
+
     def test_design_tokens(self):
         pg = self.home(self.page())
         self.assertEqual(pg.evaluate("getComputedStyle(document.body).backgroundColor"), "rgb(255, 255, 255)")
@@ -291,7 +353,7 @@ class E2E(unittest.TestCase):
         pg = self.page(mobile=True); pg.goto(self.U + "/"); pg.wait_for_selector("#cards .mcard")
         self.assertLess(pg.locator("#cards .mcard").first.bounding_box()["y"], 844)
         self.assertFalse(pg.evaluate("document.getElementById('fdet').open"))
-        self.assertTrue(pg.locator(".notice-m summary").is_visible())
+        self.assertTrue(pg.locator(".notice-m summary").first.is_visible())
         pg.goto(self.U + "/#/c/0000320193"); pg.wait_for_selector("#mainchart svg")
         self.assertEqual(pg.evaluate("[...document.querySelectorAll('.fold')].filter(d => d.open).length"), 0)
 

@@ -23,7 +23,12 @@ import fundamentals as F  # noqa: E402
 from names import clean_title, display_name  # noqa: E402
 
 BULK = os.environ.get("SCREENER_BULK_DIR", "/workspace/sec-bulk")
-UA = "AF Strategic Stock Screener afstrategic@gmail.com"
+import config as C  # noqa: E402
+from edgar import TokenBucket  # noqa: E402
+
+_S = C.load()                      # validated SEC fair-access User-Agent + rate from settings.toml/.env (shared with edgar.py)
+UA = _S.user_agent
+BUCKET = TokenBucket(min(_S.rate_per_sec, C.SEC_MAX_RPS))  # same <=10 req/s limiter as edgar.Client
 URLS = {"companyfacts.zip": "https://www.sec.gov/Archives/edgar/daily-index/xbrl/companyfacts.zip",
         "submissions.zip": "https://www.sec.gov/Archives/edgar/daily-index/bulkdata/submissions.zip"}
 MCOLS = list(F.METRICS)
@@ -35,7 +40,8 @@ def download(max_age_h=20):
         p = os.path.join(BULK, name)
         if os.path.exists(p) and time.time() - os.path.getmtime(p) < max_age_h * 3600:
             continue
-        req = urllib.request.Request(url, headers={"User-Agent": UA})
+        BUCKET.acquire()  # SEC fair access: every request goes through the shared token bucket
+        req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Encoding": "identity"})
         with urllib.request.urlopen(req, timeout=600) as r, open(p + ".part", "wb") as f:
             while chunk := r.read(1 << 20):
                 f.write(chunk)

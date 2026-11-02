@@ -58,6 +58,21 @@ service cloud.firestore {
         allow write: if canWrite(t) && stamped(t);
       }
     }
+    // Pro waitlist: anonymous, create-only. Doc id = sha256(lower(email)) hex so a repeat signup is an update (denied):
+    // dedupe + no enumeration. Nobody can read, list, update or delete from the client; export via Admin SDK/console only.
+    match /waitlist/{id} {
+      allow create: if id.size() == 64 && id.matches('^[0-9a-f]{64}$')
+        && hashing.sha256(request.resource.data.email).toHexString().lower() == id
+        && request.resource.data.keys().hasOnly(['email', 'createdAt', 'source'])
+        && request.resource.data.keys().hasAll(['email', 'createdAt'])
+        && request.resource.data.email is string
+        && request.resource.data.email.size() >= 6 && request.resource.data.email.size() <= 254
+        && request.resource.data.email == request.resource.data.email.lower()
+        && request.resource.data.email.matches('^[a-z0-9._%+-]{1,64}@[a-z0-9.-]{1,185}[.][a-z]{2,24}$')
+        && request.resource.data.createdAt == request.time
+        && (!('source' in request.resource.data) || request.resource.data.source in ['home', 'company']);
+      allow read, update, delete: if false;
+    }
     match /{path=**} { allow read, write: if false; }
   }
 }

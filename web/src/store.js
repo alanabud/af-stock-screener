@@ -3,7 +3,7 @@
    - Cloud tenants: Firestore tenants/{tenantId}/..., loaded lazily from cloud.js only when /firebase-config.json exists. */
 const KEY = t => `afs:v2:${t}`;
 const listeners = new Set();
-let cloudMod = null, cfg = null;
+let cloudMod = null, cfg = null, wcfg = null;  // wcfg: Pro waitlist flag (default OFF; needs waitlist:true + a real Firebase project)
 const st = { tenant: 'device', user: null, role: 'owner', tenants: [], brand: null, data: null, compare: [], last: [] };
 const empty = () => ({ watch: [], screens: [], prefs: {} });
 function readLocal(t) { try { const d = JSON.parse(localStorage.getItem(KEY(t)) || 'null'); return d && Array.isArray(d.watch) ? { ...empty(), ...d } : empty(); } catch { return empty(); } }
@@ -18,7 +18,7 @@ export const store = {
     try { st.last = JSON.parse(sessionStorage.getItem('afs:last') || '[]'); } catch { st.last = []; }
     try {
       const r = await fetch('/firebase-config.json', { cache: 'no-cache' });
-      if (r.ok && (r.headers.get('content-type') || '').includes('json')) { const c = await r.json(); if (c && c.apiKey && c.projectId) cfg = c; }
+      if (r.ok && (r.headers.get('content-type') || '').includes('json')) { const c = await r.json(); if (c && c.apiKey && c.projectId) { wcfg = c.waitlist === true ? c : null; if (c.accounts !== false) cfg = c; } }
     } catch { /* offline or not configured */ }
     if (cfg) {
       cloudMod = await import('./cloud.js');
@@ -31,6 +31,8 @@ export const store = {
     }
   },
   onChange(f) { listeners.add(f); },
+  waitlistOn: () => !!wcfg,
+  async joinWaitlist(email, source) { if (!wcfg) return 'off'; const m = await import('./waitlist.js'); return m.join(wcfg, email, source); },
   cloudAvailable: () => !!cfg, cloud: () => st.tenant !== 'device', user: () => st.user, role: () => st.role,
   tenantId: () => st.tenant, workspaces: () => st.tenants, brand: () => st.brand,
   workspaceName: () => st.tenant === 'device' ? 'this device' : (st.tenants.find(t => t.id === st.tenant)?.name || 'your workspace'),

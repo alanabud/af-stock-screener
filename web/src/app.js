@@ -11,7 +11,7 @@ const PRESETS = [
   { id: 'quality', n: 'Quality compounders', f: [['roe', 15, null], ['om', 15, null], ['cagr3', 8, null], ['de', null, 1]] },
   { id: 'growth', n: 'High growth', f: [['g', 20, null], ['cagr3', 15, null]] },
   { id: 'cash', n: 'Cash machines', f: [['fm', 20, null], ['fcfconv', 0.9, null]] },
-  { id: 'fortress', n: 'Fortress balance sheet', f: [['cr', 1.5, null], ['de', null, 0.5], ['az', 2.6, null]] },
+  { id: 'fortress', n: 'Fortress balance sheet', f: [['cr', 1.5, null], ['de', null, 0.5]] },
   { id: 'piotroski', n: 'Piotroski 8–9', f: [['pf', 8, null]] },
   { id: 'large', n: 'Revenue over $10B', f: [['rev', 10e9, null]] },
   { id: 'turn', n: 'Turnarounds', f: [['nig', 50, null], ['ni', 0, null], ['pf', 6, null]] },
@@ -27,6 +27,9 @@ const fmt = {
   yrs: v => v == null || isNaN(v) ? '—' : `${v} yrs`,
 };
 const fv = (k, v) => fmt[S.meta.metrics[k]?.unit || 'n'](v);
+const ZONE_NOTE = 'Altman Z-score zone, a statistical model from filed financials, not a prediction, rating or recommendation.';
+const NOTICE = 'For informational purposes only. Not investment advice and not a recommendation to buy, sell or hold any security. Figures are taken from company filings on SEC EDGAR and may be delayed, incomplete or inaccurate. AF Strategic Technologies is not affiliated with or endorsed by the U.S. SEC. Do your own research and consult a licensed financial advisor before making investment decisions.';
+const NOTICE_HEAD = NOTICE.slice(0, NOTICE.indexOf(' Figures'));
 const signed = new Set(['g', 'nig', 'epsg', 'fcfg', 'cagr3', 'cagr5', 'epscagr3', 'nm', 'om', 'fm', 'em', 'roe', 'roa', 'roic']);
 const tone = v => v == null || isNaN(v) || Math.abs(v) < 0.05 ? '' : v > 0 ? 'up' : 'down';
 const lbl = k => S.meta.metrics[k]?.label || k;
@@ -129,8 +132,10 @@ function renderScreen(p) {
    ${(() => { const gd = gen.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }), full = `SEC data as of ${gd} · newest 10-K filed ${date(m.latest_filing)}`; return `<span class="eyebrow" title="${esc(full)}"><span class="pulse${stale ? ' stale' : ''}"></span><span class="chip-d">${esc(full)}</span><span class="chip-m">SEC data · ${esc(gd)}</span></span>`; })()}
    <h1 id="h1">Screen every US public company<span class="h1-x"> on what it actually reports.</span></h1>
    <p class="sub notice-d">${m.screenable.toLocaleString()} SEC filers with a current annual report, ${Object.keys(m.metrics).length} fundamental metrics and up to 15 years of history. Each figure links to the filing it came from. Fundamentals only; no market prices. Not investment advice.</p>
-   <details class="notice-m"><summary>${m.screenable.toLocaleString()} SEC filers with a current annual report.</summary><p>${Object.keys(m.metrics).length} fundamental metrics and up to 15 years of history. Each figure links to the filing it came from. Fundamentals only; no market prices. Not investment advice.</p></details>
+   <details class="notice-m"><summary>${m.screenable.toLocaleString()} SEC filers with a current annual report. Not investment advice.</summary><p>${Object.keys(m.metrics).length} fundamental metrics and up to 15 years of history. Each figure links to the filing it came from. Fundamentals only; no market prices.</p></details>
    <div class="kpis" id="kpis"></div>
+   <p class="legal-n notice-d" id="legal-n">${esc(NOTICE)}</p>
+   <details class="legal-n notice-m" id="legal-m"><summary>${esc(NOTICE_HEAD)}</summary><p>${esc(NOTICE.slice(NOTICE_HEAD.length + 1))}</p></details>
   </section>
   <div class="grid">
    <aside class="panel side" aria-label="Filters"><details class="fdet" id="fdet" open><summary class="fsum">Screens &amp; filters <span class="badge" id="fcount" hidden></span></summary>
@@ -154,7 +159,8 @@ function renderScreen(p) {
     <div class="cards" id="cards" role="list" aria-label="Results"></div>
     <div id="empty" hidden></div>
    </section>
-  </div></div>`;
+  </div>${store.waitlistOn() ? proHTML('home') : ''}</div>`;
+  { const ps = $('.pro-slot'); if (ps) import('./waitlist-ui.js').then(w => w.mount(ps, store)); }
   $('#presets').innerHTML = PRESETS.map(x => `<button class="chip" type="button" data-p="${x.id}" aria-pressed="${S.preset === x.id}">${esc(x.n)}</button>`).join('');
   const secs = [...new Set(S.rows.map(r => r[S.col.sector]).filter(Boolean))].sort();
   $('#sectors').innerHTML = secs.map(s => `<button class="chip" type="button" data-s="${esc(s)}" aria-pressed="${S.sectors.includes(s)}">${esc(s)}</button>`).join('');
@@ -203,7 +209,7 @@ function refresh(first) {
   applyFilters(); drawActive(); if (!first) syncURL();
   const n = S.view.length;
   $('#cnt').innerHTML = `${n.toLocaleString()} companies <span>of ${S.N.toLocaleString()} · filtered in ${S.ms < 1 ? '<1' : S.ms.toFixed(0)} ms</span>`;
-  $('#kpis').innerHTML = [['Matching companies', n.toLocaleString(), `of ${S.N.toLocaleString()} with a current 10-K`], ['Median revenue growth', fmt.pct(med('g')), 'latest fiscal year'], ['Median operating margin', fmt.pct(med('om')), 'latest fiscal year'], ['Median Piotroski F', fmt.n(med('pf')), 'of 9 signals']]
+  $('#kpis').innerHTML = [['Matching companies', n.toLocaleString(), `of ${S.N.toLocaleString()} with a current 10-K`], ['Median revenue growth', fmt.pct(med('g')), 'latest fiscal year'], ['Median operating margin', fmt.pct(med('om')), 'latest fiscal year'], ['Median Piotroski F', fmt.n(med('pf')), 'of 9 criteria']]
     .map(([l, v, s]) => `<div class="kpi"><div class="l">${l}</div><div class="v num">${v}</div><div class="s">${s}</div></div>`).join('');
   drawHead(); vt.reset();
   const empty = $('#empty');
@@ -278,7 +284,7 @@ function exportCSV() {
   const mk = Object.keys(S.meta.metrics), cols = ['t', 'n', 'cik', 'sector', 'ex', 'fy', 'filed', ...mk];
   const lines = [['Ticker', 'Company', 'CIK', 'Sector', 'Exchange', 'Fiscal year end', '10-K filed', ...mk.map(lbl)].map(csvCell).join(',')];
   for (const i of S.view) lines.push(cols.map(c => csvCell(S.rows[i][S.col[c]])).join(','));
-  lines.push('', csvCell(`Source: SEC EDGAR XBRL filings, data as of ${S.meta.generated_at}. Fundamentals as reported; not investment advice.`));
+  lines.push('', csvCell(`Source: SEC EDGAR XBRL filings, data as of ${S.meta.generated_at}. Fundamentals as reported; not investment advice.`), csvCell(NOTICE));
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
   a.download = `af-screener-${new Date().toISOString().slice(0, 10)}.csv`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   toast(`Exported ${S.view.length.toLocaleString()} companies × ${cols.length} columns`);
@@ -303,6 +309,11 @@ async function drawSaved() {
   el.innerHTML = list.length ? `<h2 class="saved-h">Saved screens</h2>${list.map(s => `<div class="saved-row"><a href="#/?${esc(s.qs)}">${esc(s.name)}</a><button class="icon-btn xs" type="button" data-del="${esc(s.id)}" aria-label="Delete saved screen ${esc(s.name)}">${ICON.x}</button></div>`).join('')}` : '';
   el.onclick = async e => { const b = e.target.closest('[data-del]'); if (!b) return; await store.deleteScreen(b.dataset.del); drawSaved(); toast('Saved screen deleted'); };
 }
+
+
+/* ---------------- Pro waitlist (feature flag: firebase-config.json waitlist:true; OFF renders nothing) ---------------- */
+// Form markup, copy and submit handler live in the lazy waitlist-ui chunk; flag OFF ships and loads none of it.
+function proHTML(src) { return `<div class="pro-slot" data-src="${src}"></div>`; }
 
 /* ---------------- charts (SVG; every bar links to its source filing) ---------------- */
 const RC = new Map(); let rcN = 0, rcRO = null;
@@ -390,7 +401,7 @@ async function renderCompany(cik) {
     <button class="btn" type="button" id="d-cmp" aria-pressed="${cm}">${ICON.cmp}<span>${cm ? 'In compare' : 'Compare'}</span></button>
     <a class="btn pri" href="${secUrl(cik, d.src?.[1])}" target="_blank" rel="noopener">Source ${esc(d.src?.[0] || '10-K')} ${ICON.ext}</a></div></div>
    <div class="d-kpis">${kpi.map(([k, l]) => { const v = m[k], c = signed.has(k) ? tone(v) : '';
-     return `<div class="kpi"><div class="l">${l}</div><div class="v num ${c}">${esc(fv(k, v))}</div><div class="s">${k === 'pf' ? 'of 9 signals' : 'FY ' + esc(d.fy.slice(0, 4))}</div></div>`; }).join('')}</div></section>
+     return `<div class="kpi"><div class="l">${l}</div><div class="v num ${c}">${esc(fv(k, v))}</div><div class="s">${k === 'pf' ? 'of 9 criteria' : 'FY ' + esc(d.fy.slice(0, 4))}</div></div>`; }).join('')}</div></section>
   ${reasons.length ? `<section class="panel card mt" aria-labelledby="chk-h"><div class="card-h"><h2 class="h3" id="chk-h">Against your current screen</h2><span class="pill ${reasons.every(r => r.ok) ? 'up' : 'down'}">${reasons.filter(r => r.ok).length} of ${reasons.length} pass</span></div><ul class="checks">${reasons.map(r => `<li class="${r.ok ? 'up' : 'down'}">${r.ok ? ICON.ok : ICON.x}<span>${esc(r.why)}</span></li>`).join('')}</ul></section>` : ''}
   <div class="d-grid">
    <section class="panel card span2" aria-labelledby="ch-h"><div class="card-h"><h2 class="h3" id="ch-h">Revenue</h2><div class="seg-sc"><div class="seg" role="group" aria-label="Chart metric" id="seg">${[['rev', 'Revenue'], ['ni', 'Net income'], ['oi', 'Operating income'], ['fcf', 'Free cash flow'], ['eps', 'EPS'], ['q_rev', 'Quarterly']].map(([k, l], j) => `<button type="button" data-k="${k}" aria-pressed="${j === 0}">${l}</button>`).join('')}</div></div></div>
@@ -398,11 +409,11 @@ async function renderCompany(cik) {
    <section class="panel card span2" aria-labelledby="mg-h"><div class="card-h"><h2 class="h3" id="mg-h">Margins</h2></div>${lineChart(marginLines(d), { h: 240, label: 'Gross, operating and net margin by fiscal year' })}${d.gp_src && !['GrossProfit', 'derived'].includes(d.gp_src) ? '<p class="note">Gross margin is not shown: it is not meaningful for banks, insurers and other financial companies.</p>' : ''}</section>
    <section class="panel card span2" aria-labelledby="rt-h"><div class="card-h"><h2 class="h3" id="rt-h">Cash returned to shareholders</h2><span class="mut">Dividends + buybacks</span></div>${barChart(ret, { cik, color: '#2F6BFF', h: 240, label: 'Dividends plus buybacks by fiscal year' })}</section>
    <section class="panel card" aria-labelledby="kr-h"><div class="card-h"><h2 class="h3" id="kr-h">Key ratios</h2><span class="mut">FY ${esc(d.fy.slice(0, 4))}</span></div><div class="ratios">${['gm', 'om', 'nm', 'em', 'fm', 'roe', 'roa', 'roic', 'cagr3', 'cagr5', 'epscagr3', 'de', 'nde', 'icov', 'cr', 'qr', 'at', 'rdp', 'sgap', 'sbcp', 'capexp', 'fcfconv', 'etr', 'payout', 'dil', 'bvps', 'fcfps', 'gwa'].map(k => `<div class="ratio"><span>${esc(lbl(k))}</span><b class="num">${esc(fv(k, m[k]))}</b></div>`).join('')}</div></section>
-   <section class="panel card" aria-labelledby="q-h"><div class="card-h"><h2 class="h3" id="q-h">Quality scores</h2><span class="pill ${m.pf >= 7 ? 'up' : m.pf != null && m.pf <= 3 ? 'down' : ''}">F-score ${esc(fmt.n(m.pf))} / 9</span></div>
-    <ul class="checks">${pf.map(([n, v]) => `<li class="${v == null ? 'mut' : v ? 'up' : 'down'}">${v == null ? '<span class="dash" aria-hidden="true">–</span>' : v ? ICON.ok : ICON.x}<span>${esc(n)}${v == null ? ' — not reported' : v ? ' — pass' : ' — fail'}</span></li>`).join('')}</ul>
-    <div class="ratio"><span>Altman Z″ (book-value variant)</span><b class="num ${az.zone === 'Safe' ? 'up' : az.zone === 'Distress' ? 'down' : ''}">${esc(fmt.x(az.z))}${az.zone ? ' · ' + esc(az.zone) : ''}</b></div>
-    <div class="ratio"><span>Accruals ratio</span><b class="num ${m.accr != null ? (m.accr <= 0 ? 'up' : 'down') : ''}">${esc(fmt.pct(m.accr))}</b></div>
-    <p class="note">Altman Z″: above 2.6 safe, 1.1 to 2.6 grey, below 1.1 distress. Accruals = (net income − operating cash flow) ÷ assets; negative means earnings are backed by cash.</p></section>
+   <section class="panel card" aria-labelledby="q-h"><div class="card-h"><h2 class="h3" id="q-h">Quality scores</h2><span class="pill score">F-score ${esc(fmt.n(m.pf))} / 9</span></div>
+    <ul class="checks">${pf.map(([n, v]) => `<li class="${v == null ? 'mut' : 'neu'}">${v == null ? '<span class="dash" aria-hidden="true">–</span>' : v ? ICON.ok : ICON.x}<span>${esc(n)}${v == null ? ' — not reported' : v ? ' — pass' : ' — fail'}</span></li>`).join('')}</ul>
+    <div class="ratio"><span>Altman Z″ (book-value variant)</span><b class="num">${esc(fmt.x(az.z))}${az.zone ? ` · <span class="zone-w"><button type="button" class="zone" aria-expanded="false" aria-controls="zone-tip" aria-describedby="zone-fn">${esc(az.zone)}<sup aria-hidden="true">*</sup></button><span class="zone-tip" id="zone-tip" role="tooltip" hidden>${esc(ZONE_NOTE)}</span></span>` : ''}</b></div>
+    <div class="ratio"><span>Accruals ratio</span><b class="num">${esc(fmt.pct(m.accr))}</b></div>
+    ${az.zone ? `<p class="note zone-fn" id="zone-fn">* ${esc(ZONE_NOTE)}</p>` : ''}<p class="note">Altman Z″: above 2.6 safe, 1.1 to 2.6 grey, below 1.1 distress. Accruals = (net income − operating cash flow) ÷ assets; negative means earnings are backed by cash.</p></section>
    <section class="panel card" aria-labelledby="pe-h"><div class="card-h"><h2 class="h3" id="pe-h">Peers</h2><span class="mut">${esc(d.sector || 'Same sector')}, closest by revenue</span></div>${peers.length > 1 ? `<div class="tbl-wrap s"><table class="peers"><thead><tr><th class="l" scope="col">Company</th><th scope="col">Revenue</th><th scope="col">Growth</th><th scope="col">Op. margin</th><th scope="col">ROE</th><th scope="col">F</th></tr></thead><tbody>${peers.map(j => { const r = R(j); return `<tr data-cik="${r.cik}" class="${r.cik === cik ? 'self' : ''}"><td class="l"><a href="#/c/${r.cik}">${esc(r.t || r.n)}</a></td><td class="num">${esc(fmt.usd(val(j, 'rev')))}</td><td class="num">${esc(fmt.pct(val(j, 'g')))}</td><td class="num">${esc(fmt.pct(val(j, 'om')))}</td><td class="num">${esc(fmt.pct(val(j, 'roe')))}</td><td class="num">${esc(fmt.n(val(j, 'pf')))}</td></tr>`; }).join('')}</tbody></table></div>
      <button class="btn sm mt" type="button" id="peer-cmp">${ICON.cmp} Compare with closest peers</button>` : '<p class="mut">No sector peers with current filings.</p>'}</section>
    <section class="panel card mfold" aria-labelledby="fl-h"><details class="fold" open><summary class="card-h"><h2 class="h3" id="fl-h">Recent filings</h2></summary><ul class="fil">${(d.fl || []).map(([f, dt, acc, doc]) => `<li><a href="https://www.sec.gov/Archives/edgar/data/${+cik}/${esc(acc.replace(/-/g, ''))}/${esc(doc)}" target="_blank" rel="noopener"><span class="form ${f.startsWith('10-K') ? 'k' : f.startsWith('10-Q') ? 'q' : ''}">${esc(f)}</span><span>${esc(FORM_NAME[f] || f)}</span><span class="dt">${esc(date(dt))}</span></a></li>`).join('') || '<li class="mut">No recent filings listed.</li>'}</ul></details></section>
@@ -412,7 +423,7 @@ async function renderCompany(cik) {
      <li><a href="https://efts.sec.gov/LATEST/search-index?q=%22${encodeURIComponent(d.legal || d.n)}%22&forms=13F-HR" target="_blank" rel="noopener" data-fts13f><span class="form">13F</span><span>Fund holdings mentioning this company</span><span class="dt">${ICON.ext}</span></a></li>
     </ul><form class="fts" id="fts"><label for="fts-q">Search inside ${esc(d.t || 'this company')}'s filings</label><div class="rowf"><input class="in" id="fts-q" placeholder="e.g. tariffs, buyback, guidance" autocomplete="off"><button class="btn" type="submit">Search EDGAR</button></div></form></details></section>
   </div>
-  <p class="note">Figures from ${esc(d.legal)}'s SEC XBRL filings (revenue concept: ${esc(d.rev_tag)}). Fundamentals as reported; no market prices; not investment advice.</p></div>`;
+  <p class="note">Figures from ${esc(d.legal)}'s SEC XBRL filings (revenue concept: ${esc(d.rev_tag)}). Fundamentals as reported; no market prices; not investment advice.</p><p class="legal-n" id="legal-c">${esc(NOTICE)}</p></div>`;
   $('[data-fts13f]').href = `https://www.sec.gov/edgar/search/#/q=%22${encodeURIComponent(d.legal || d.n)}%22&forms=13F-HR`;
   const titles = { rev: 'Revenue', ni: 'Net income', oi: 'Operating income', fcf: 'Free cash flow', eps: 'Diluted EPS', q_rev: 'Quarterly revenue' };
   const draw = k => { $('#mainchart').innerHTML = barChart(d.s[k], { cik, unit: k === 'eps' ? 'ps' : 'usd', label: titles[k], h: 260 }); mountCharts($('#mainchart')); $('#ch-h').textContent = titles[k]; wireTips(main); };
@@ -498,7 +509,7 @@ const LEGAL = {
    <h2>With an account</h2><p>We store your email address, display name, workspace membership and role, and your workspace's watchlists, saved screens and settings in Google Firebase so they sync across devices. Each workspace's data is isolated and readable only by its members.</p>
    <h2>Service providers</h2><p>Hosting and accounts are provided by Google Firebase. Company data comes from SEC EDGAR. Your searches stay in your browser unless you open a link to SEC EDGAR.</p>
    <h2>Retention and your choices</h2><p>You can delete saved items at any time. To delete your account and its data, write to afstrategic@gmail.com and we will confirm once it is done.</p>`],
-  disclosures: ['Data &amp; Disclosures', `<h2>Source and freshness</h2><p>All figures come from companies' XBRL financial data filed with the SEC, retrieved from the SEC EDGAR bulk archives (companyfacts and submissions) and refreshed daily. The data date is shown at the top of the screener and in the footer. Each figure on a company page links to the filing it was reported in.</p>
+  disclosures: ['Data &amp; Disclosures', `<h2>Important notice</h2><p id="legal-d">${esc(NOTICE)}</p><h2>Source and freshness</h2><p>All figures come from companies' XBRL financial data filed with the SEC, retrieved from the SEC EDGAR bulk archives (companyfacts and submissions) and refreshed daily. The data date is shown at the top of the screener and in the footer. Each figure on a company page links to the filing it was reported in.</p>
    <h2>What is not included</h2><p>The Service shows no market prices, market capitalization or price-based ratios such as P/E. Quality scores use price-free variants; Altman Z″ uses book equity.</p>
    <h2>Methodology</h2><p>Annual figures are the most recently filed 10-K values for each fiscal year, so restatements replace earlier values. Free cash flow is operating cash flow minus capital expenditure. Companies whose latest 10-K is more than 18 months old remain searchable but are not screened.</p>
    <h2>Limitations</h2><p>Companies tag figures differently. Where a metric is not reported under standard US-GAAP concepts it is shown as “—” and excluded from filters on that metric. Foreign issuers reporting under IFRS are searchable with links to their filings.</p>`],
@@ -631,3 +642,10 @@ async function boot() {
 }
 window.__screener = S;
 boot();
+
+/* Altman zone note: focusable button toggles the note on tap, click or keyboard; Escape or blur closes it */
+document.addEventListener('click', e => { const b = e.target.closest('button.zone'); const open = $('.zone[aria-expanded="true"]');
+  if (open && open !== b) { open.setAttribute('aria-expanded', 'false'); $('#zone-tip').hidden = true; }
+  if (!b) return; const t = $('#zone-tip'), on = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', String(on)); t.hidden = !on; });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; const b = $('.zone[aria-expanded="true"]'); if (!b) return; e.stopImmediatePropagation(); b.setAttribute('aria-expanded', 'false'); $('#zone-tip').hidden = true; b.focus(); }, true);
+document.addEventListener('focusout', e => { if (e.target.matches?.('button.zone')) { e.target.setAttribute('aria-expanded', 'false'); const t = $('#zone-tip'); if (t) t.hidden = true; } });

@@ -1,7 +1,8 @@
 // Firestore security rules: per-tenant isolation + roles. Runs against the local emulator only ($0, no project access).
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import { readFileSync } from 'node:fs';
-import { doc, getDoc, setDoc, deleteDoc, collection, getDocs, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, deleteDoc, collection, getDocs, updateDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { createHash } from 'node:crypto';
 import test, { before, after, beforeEach } from 'node:test';
 
 let env;
@@ -85,4 +86,33 @@ test('users can only read their own profile', async () => {
 });
 test('unknown collections are closed', async () => {
   await assertFails(setDoc(doc(as('alice'), 'anything', 'x'), { a: 1 }));
+});
+
+// ---- Pro waitlist (create-only, anonymous) ----
+const H = e => createHash('sha256').update(e).digest('hex');
+const anon = () => env.unauthenticatedContext().firestore();
+const W = (db, e, data) => setDoc(doc(db, 'waitlist', H(e)), { email: e, createdAt: serverTimestamp(), ...data });
+test('waitlist: anonymous valid create succeeds (with and without source)', async () => {
+  await assertSucceeds(W(anon(), 'ana@example.com'));
+  await assertSucceeds(W(anon(), 'b.c+pro@sub.example.co', { source: 'company' }));
+});
+test('waitlist: no reads, lists, updates or deletes (even signed in)', async () => {
+  await assertSucceeds(W(anon(), 'ana@example.com'));
+  await assertFails(getDoc(doc(anon(), 'waitlist', H('ana@example.com'))));
+  await assertFails(getDocs(collection(anon(), 'waitlist')));
+  await assertFails(getDocs(collection(as('alice'), 'waitlist')));
+  await assertFails(W(anon(), 'ana@example.com'));  // repeat signup = update -> denied
+  await assertFails(updateDoc(doc(as('alice'), 'waitlist', H('ana@example.com')), { source: 'home' }));
+  await assertFails(deleteDoc(doc(as('alice'), 'waitlist', H('ana@example.com'))));
+});
+test('waitlist: invalid email, id or fields are rejected', async () => {
+  for (const e of ['not-an-email', 'a@b', 'UPPER@Example.com', 'x@y.c', 'a b@example.com', 'a'.repeat(65) + '@example.com', 'a@' + 'b'.repeat(250) + '.com'])
+    await assertFails(W(anon(), e));
+  await assertFails(setDoc(doc(anon(), 'waitlist', 'x'.repeat(64)), { email: 'ana@example.com', createdAt: serverTimestamp() }));
+  await assertFails(setDoc(doc(anon(), 'waitlist', H('other@example.com')), { email: 'ana@example.com', createdAt: serverTimestamp() }));
+  await assertFails(setDoc(doc(anon(), 'waitlist', H('ana@example.com')), { email: 'ana@example.com', createdAt: Timestamp.fromMillis(0) }));
+  await assertFails(setDoc(doc(anon(), 'waitlist', H('ana@example.com')), { email: 'ana@example.com' }));
+  await assertFails(W(anon(), 'ana@example.com', { source: 'ads' }));
+  await assertFails(W(anon(), 'ana@example.com', { name: 'Ana', note: 'x'.repeat(5000) }));
+  await assertFails(setDoc(doc(anon(), 'waitlist', H('ana@example.com')), { email: 42, createdAt: serverTimestamp() }));
 });

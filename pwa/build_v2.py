@@ -93,7 +93,7 @@ def build(data_dir: str, out: str, cloud: bool = False) -> dict:
         json.dump({"enabled": False}, open(os.path.join(work, "firebase-config.json"), "w"))
     chunks = ["/chunks/" + c for c in sorted(os.listdir(os.path.join(work, "chunks")))] if os.path.isdir(os.path.join(work, "chunks")) else []
     precache = ["/", f"/app.js?v={v}", f"/app.css?v={v}", "/manifest.webmanifest", "/assets/Inter-subset.woff"] + \
-               ["/icons/" + f for f in sorted(os.listdir(os.path.join(work, "icons")))] + [c for c in chunks if "cloud" not in c]
+               ["/icons/" + f for f in sorted(os.listdir(os.path.join(work, "icons")))] + [c for c in chunks if "cloud" not in c and "waitlist" not in c]
     hv = hashlib.sha256((v + json.dumps(precache)).encode()).hexdigest()[:12]
     with open(os.path.join(work, "sw.js"), "w", encoding="utf-8") as f:
         f.write(SW.replace("__VERSION__", hv).replace("__PRECACHE__", json.dumps(precache)))

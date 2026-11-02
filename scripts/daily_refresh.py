@@ -2,14 +2,15 @@
 """Daily refresh: SEC EDGAR -> staged rebuild -> full tests -> (only on full pass) swap + deploy + live verify.
 
 Live site and dist/ are untouched on any failure. One-line reason goes to logs/daily-refresh-<date>.log.
-Credential: existing Firebase CLI login on this box (or GOOGLE_APPLICATION_CREDENTIALS if set). Nothing is printed.
+Credential: scoped deploy service account ~/.config/af-screener/deploy-sa.json via GOOGLE_APPLICATION_CREDENTIALS. Nothing is printed.
+Deploys the v2 app (dist-v2, firebase.v2.json, non-cloud build) to hosting:screener on af-stock-screener only.
 """
 from __future__ import annotations
 import argparse, datetime, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROJECT, TARGET, URL = "af-stock-screener", "screener", "https://af-stock-screener.web.app"
-EXPECT_PASS, EXPECT_SKIP_MAX = 114, 1   # 115 tests; the build-6-untouched check is skipped inside the staged run
+EXPECT_PASS, EXPECT_SKIP_MAX = 140, 0   # gate: every test must run and pass (no skips, no failures); floor = current suite size
 PY = os.environ.get("SCREENER_PY", "/workspace/qa-venv/bin/python")  # needs Playwright for the e2e gate
 PUBLIC = "dist-v2"
 LOGDIR = os.path.join(ROOT, "logs")
@@ -86,7 +87,7 @@ def main(argv=None) -> int:
         skipped = re.search(r"skipped=(\d+)", r.stderr)
         n, sk = int(ran.group(1)) if ran else 0, int(skipped.group(1)) if skipped else 0
         bad = re.search(r"FAILED \(([^)]*)\)", r.stderr)
-        if r.returncode != 0 or bad or n - sk < EXPECT_PASS or sk > EXPECT_SKIP_MAX:
+        if r.returncode != 0 or bad or sk != 0 or n < EXPECT_PASS or sk > EXPECT_SKIP_MAX:
             fails = [l for l in tail if l.startswith(("FAIL:", "ERROR:"))][:3]
             raise Abort(f"tests not full pass: ran={n} skipped={sk} {bad.group(0) if bad else ''} {fails}")
         log(f"tests ok: ran={n} passed={n - sk} skipped={sk}")
@@ -103,10 +104,15 @@ def main(argv=None) -> int:
             if os.path.isdir(live):
                 os.rename(live, old)
             os.rename(live + ".new", live)
-        shutil.copy2(os.path.join(stage, "firebase.v2.json"), os.path.join(ROOT, "firebase.json.new"))  # v2 hosting config becomes live config
-        os.replace(os.path.join(ROOT, "firebase.json.new"), os.path.join(ROOT, "firebase.json"))
+        shutil.copy2(os.path.join(stage, "firebase.v2.json"), os.path.join(ROOT, "firebase.v2.json.new"))  # v2 hosting config (deployed via --config)
+        os.replace(os.path.join(ROOT, "firebase.v2.json.new"), os.path.join(ROOT, "firebase.v2.json"))
         # 5. deploy (credential: existing CLI login; output not echoed to avoid leaking anything)
-        r = sh(["firebase", "deploy", "--only", f"hosting:{TARGET}", "--project", PROJECT, "--non-interactive"], ROOT, timeout=900)
+        denv = dict(os.environ); sa = os.path.expanduser("~/.config/af-screener/deploy-sa.json")
+        if not denv.get("GOOGLE_APPLICATION_CREDENTIALS") and os.path.isfile(sa):
+            denv["GOOGLE_APPLICATION_CREDENTIALS"] = sa
+        if json.load(open(os.path.join(ROOT, PUBLIC, "firebase-config.json"))).get("enabled"):
+            raise Abort("refusing to deploy: dist-v2 is a --cloud build (Auth/Firestore not approved)")
+        r = sh(["firebase", "deploy", "--only", f"hosting:{TARGET}", "--project", PROJECT, "--non-interactive", "--config", "firebase.v2.json"], ROOT, denv, timeout=900)
         if r.returncode != 0:
             raise Abort(f"firebase deploy failed rc={r.returncode} (live site keeps previous release; local dist/ is new)")
         # 6. verify live
