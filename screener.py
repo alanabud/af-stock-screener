@@ -73,11 +73,13 @@ def recent_filings(client: Client, cik: str, n: int = 5) -> list[dict]:
 def passes(r, min_margin=None, min_growth=None, min_revenue_b=None):
     if r.get("status") != "ok":
         return False
-    if min_margin is not None and (r["margin"] is None or r["margin"] < min_margin):
+    if min_margin is not None and (r.get("margin") is None or r["margin"] < min_margin):
         return False
-    if min_growth is not None and (r["rev_yoy"] is None or r["rev_yoy"] < min_growth):
+    if min_growth is not None and (r.get("rev_yoy") is None or r["rev_yoy"] < min_growth):
         return False
-    return not (min_revenue_b is not None and r["revenue"] < min_revenue_b * 1e9)
+    if min_revenue_b is not None and (r.get("revenue") is None or r["revenue"] < min_revenue_b * 1e9):
+        return False
+    return True
 
 
 CONTRACT_FIELDS = ["ticker", "name", "display_name", "cik", "cik_used", "status", "error", "note", "fy_end", "rev_tag",

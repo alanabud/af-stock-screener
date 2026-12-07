@@ -104,6 +104,14 @@ class Screener(unittest.TestCase):
     def test_filter(self):
         self.assertFalse(screener.passes({"status": "ok", "margin": 25, "rev_yoy": 1, "revenue": 1}, min_margin=30))
         self.assertFalse(screener.passes({"status": "error"}))
+        # Missing or null inputs must fail the matching floor, not raise (margin/growth already did; revenue did not).
+        self.assertFalse(screener.passes({"status": "ok", "margin": None, "rev_yoy": 1, "revenue": 2e9}, min_margin=10))
+        self.assertFalse(screener.passes({"status": "ok", "margin": 25, "rev_yoy": None, "revenue": 2e9}, min_growth=5))
+        self.assertFalse(screener.passes({"status": "ok", "margin": 25, "rev_yoy": 1, "revenue": None}, min_revenue_b=1))
+        self.assertFalse(screener.passes({"status": "ok", "margin": 25, "rev_yoy": 1}, min_revenue_b=1))
+        self.assertFalse(screener.passes({"status": "ok", "margin": 25, "rev_yoy": 1, "revenue": 0.5e9}, min_revenue_b=1))
+        self.assertTrue(screener.passes({"status": "ok", "margin": 25, "rev_yoy": 1, "revenue": 1e9}, min_revenue_b=1))
+        self.assertTrue(screener.passes({"status": "ok", "margin": 25, "rev_yoy": 1, "revenue": 2e9}, min_revenue_b=1))
 
 class Digest(unittest.TestCase):
     F = {"8-K", "10-Q", "10-K", "4"}
