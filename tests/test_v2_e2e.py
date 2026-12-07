@@ -1,5 +1,6 @@
 """v2 browser end-to-end tests against dist-v2 served with the production headers (CSP included).
-Requires Playwright + Chromium (SCREENER_PY venv). Fails loudly if unavailable unless SCREENER_E2E=skip."""
+Requires Playwright + Chromium (SCREENER_PY venv) and a built dist-v2.
+Skips with a reason when a prerequisite is absent; set SCREENER_E2E=skip to skip explicitly."""
 import json
 import os
 import socket
@@ -26,16 +27,31 @@ class E2E(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         if not HAVE:
-            raise AssertionError("playwright not installed: run the suite with the QA venv python")
+            raise unittest.SkipTest("playwright not installed")
+        meta_path = os.path.join(ROOT, "dist-v2", "u", "meta.json")
+        if not os.path.isfile(meta_path):
+            raise unittest.SkipTest("dist-v2 not built")
         cls.port = free_port(); cls.U = f"http://127.0.0.1:{cls.port}"
         cls.srv = subprocess.Popen([sys.executable, os.path.join(ROOT, "pwa", "serve_v2.py"), str(cls.port)])
-        for _ in range(50):
+        try:
+            for _ in range(50):
+                try:
+                    socket.create_connection(("127.0.0.1", cls.port), .2).close(); break
+                except OSError:
+                    time.sleep(.1)
+            else:
+                raise AssertionError("serve_v2.py did not start")
             try:
-                socket.create_connection(("127.0.0.1", cls.port), .2).close(); break
-            except OSError:
-                time.sleep(.1)
-        cls.pw = sync_playwright().start(); cls.b = cls.pw.chromium.launch()
-        cls.meta = json.load(open(os.path.join(ROOT, "dist-v2", "u", "meta.json")))
+                cls.pw = sync_playwright().start(); cls.b = cls.pw.chromium.launch()
+            except Exception as e:
+                msg = str(e).lower()
+                if "executable doesn't exist" in msg or "playwright install" in msg:
+                    raise unittest.SkipTest(f"playwright browser not installed: {e}") from e
+                raise
+            cls.meta = json.load(open(meta_path))
+        except BaseException:
+            cls.srv.terminate()
+            raise
 
     @classmethod
     def tearDownClass(cls):

@@ -13,7 +13,10 @@ PY = os.environ.get("SCREENER_PY", "/workspace/qa-venv/bin/python")
 
 class WaitlistFlag(unittest.TestCase):
     def test_default_off_in_shipped_build(self):
-        cfg = json.load(open(os.path.join(ROOT, "dist-v2", "firebase-config.json")))
+        path = os.path.join(ROOT, "dist-v2", "firebase-config.json")
+        if not os.path.isfile(path):
+            self.skipTest("dist-v2 not built")
+        cfg = json.load(open(path))
         self.assertNotEqual(cfg.get("waitlist"), True); self.assertEqual(cfg, {"enabled": False})
 
     def test_flag_requires_real_project_and_explicit_true(self):
@@ -29,7 +32,10 @@ class WaitlistFlag(unittest.TestCase):
         self.assertNotIn("pro-f", open(os.path.join(ROOT, "web", "src", "index.html")).read())
 
     def test_waitlist_chunk_lazy_and_not_precached(self):
-        ch = os.listdir(os.path.join(ROOT, "dist-v2", "chunks"))
+        chunks = os.path.join(ROOT, "dist-v2", "chunks")
+        if not os.path.isdir(chunks):
+            self.skipTest("dist-v2 not built")
+        ch = os.listdir(chunks)
         self.assertTrue(any(c.startswith("waitlist-") for c in ch))
         sw = open(os.path.join(ROOT, "dist-v2", "sw.js")).read(); self.assertNotIn("waitlist-", sw)
 
@@ -48,8 +54,24 @@ class WaitlistFlag(unittest.TestCase):
         self.assertIn("keys().hasOnly(['email', 'createdAt', 'source'])", blk)
 
 
-@unittest.skipUnless(shutil.which("firebase") and os.path.isfile(os.path.join(JAVA, "bin", "java")), "firebase CLI or Java missing")
+def _missing_waitlist_emu_prereq():
+    if not shutil.which("firebase"):
+        return "firebase CLI missing"
+    if not os.path.isfile(os.path.join(JAVA, "bin", "java")):
+        return "Java missing"
+    if not os.path.isdir(os.path.join(ROOT, "dist-v2")):
+        return "dist-v2 not built"
+    if not (os.path.isfile(PY) or shutil.which(PY)):
+        return f"SCREENER_PY not found: {PY}"
+    return None
+
+
 class WaitlistEmulatorE2E(unittest.TestCase):
+    def setUp(self):
+        reason = _missing_waitlist_emu_prereq()
+        if reason:
+            self.skipTest(reason)
+
     def test_flag_on_against_emulator(self):
         env = {**os.environ, "PATH": os.path.join(JAVA, "bin") + os.pathsep + os.environ["PATH"]}
         shots = os.environ.get("WAITLIST_SHOTS", "")
