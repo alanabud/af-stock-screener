@@ -94,7 +94,7 @@ def to_contract(rows: list[dict], generated: str) -> dict:
         r = dict(r)
         r["series"] = {"annual_revenue": r.pop("series_annual", []), "quarterly_revenue": r.pop("series_q", [])}
         out.append({k: r.get(k) for k in CONTRACT_FIELDS})
-    return {"schema_version": SCHEMA_VERSION, "product": "AF Strategic Stock Screener", "generated_at": generated,
+    return {"schema_version": SCHEMA_VERSION, "product": "Alam Fernandez Stock Screener", "generated_at": generated,
             "source": "SEC EDGAR (data.sec.gov XBRL companyfacts, submissions)",
             "disclaimer": "Not investment advice. Figures as reported in SEC filings.",
             "units": {"money": "USD", "percent": "percent", "eps": "USD/share", "shares": "shares"},

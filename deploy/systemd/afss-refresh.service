@@ -1,5 +1,5 @@
 [Unit]
-Description=AF Strategic Stock Screener refresh (SEC EDGAR)
+Description=Alam Fernandez Stock Screener refresh (SEC EDGAR)
 After=network-online.target
 
 [Service]

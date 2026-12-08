@@ -253,7 +253,7 @@ class Bundle(unittest.TestCase):
 
 
 NOTICE = ("For informational purposes only. Not investment advice and not a recommendation to buy, sell or hold any security. "
-          "Figures are taken from company filings on SEC EDGAR and may be delayed, incomplete or inaccurate. AF Strategic Technologies "
+          "Figures are taken from company filings on SEC EDGAR and may be delayed, incomplete or inaccurate. Alam Fernandez "
           "is not affiliated with or endorsed by the U.S. SEC. Do your own research and consult a licensed financial advisor before making investment decisions.")
 
 

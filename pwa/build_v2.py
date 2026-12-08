@@ -34,7 +34,7 @@ def csp(cloud: bool) -> str:
             "; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'").replace("  ", " ").replace(" ;", ";")
 
 
-SW = """/* AF Strategic Stock Screener v2 service worker. VERSION changes whenever shipped files change. */
+SW = """/* Alam Fernandez Stock Screener v2 service worker. VERSION changes whenever shipped files change. */
 const VERSION = '__VERSION__', SHELL = 'shell-' + VERSION, DATA = 'data-v2', SHARDS = 'shards-v2';
 const PRECACHE = __PRECACHE__;
 self.addEventListener('install', e => e.waitUntil(caches.open(SHELL).then(c => c.addAll(PRECACHE)).then(() => self.skipWaiting())));

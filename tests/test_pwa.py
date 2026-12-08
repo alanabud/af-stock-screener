@@ -75,7 +75,7 @@ class PWABundle(unittest.TestCase):
     def test_manifest_and_icons(self):
         m = json.loads(Path(DIST, "manifest.webmanifest").read_text(encoding="utf-8"))
         self.assertEqual((m["name"], m["short_name"], m["start_url"], m["display"]),
-                         ("AF Strategic Stock Screener", "AF Screener", "/", "standalone"))
+                         ("Alam Fernandez Stock Screener", "AF Screener", "/", "standalone"))
         self.assertEqual((m["theme_color"], m["background_color"]), ("#FFFFFF", "#FFFFFF"))
         self.assertTrue(any(i["purpose"] == "maskable" for i in m["icons"]))
         for i in m["icons"]:

@@ -65,7 +65,7 @@ def run(client: Client, s: Settings, days: int | None = None, show_all=False, dr
     prior = load_seen(state)
     seen = set() if show_all else prior
     now = datetime.datetime.now()
-    lines = [f"# AF Strategic Stock Screener · Filing digest · {now:%Y-%m-%d %H:%M} ET", "",
+    lines = [f"# Alam Fernandez Stock Screener · Filing digest · {now:%Y-%m-%d %H:%M} ET", "",
              f"_New since last run (window: last {days} days). Forms: {', '.join(s.digest_forms)}. "
              "Not investment advice. Data from SEC EDGAR._", ""]
     total, errors, new_seen = 0, [], set(prior)

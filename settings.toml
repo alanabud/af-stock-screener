@@ -1,7 +1,7 @@
-# AF Strategic Stock Screener configuration. Every key can be overridden with an env var (see .env.example).
+# Alam Fernandez Stock Screener configuration. Every key can be overridden with an env var (see .env.example).
 [sec]
 # SEC fair-access policy requires a User-Agent with an organization name and a contact email.
-user_agent = "AF Strategic Stock Screener afstrategic@gmail.com"
+user_agent = "Alam Fernandez Stock Screener afstrategic@gmail.com"
 rate_per_sec = 5          # token bucket; hard-capped at 10 (SEC limit)
 max_retries = 5
 backoff_base_s = 1.0

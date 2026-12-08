@@ -1,4 +1,4 @@
-/* AF Strategic Stock Screener — client app. Fundamentals from SEC EDGAR filings; no market prices. */
+/* Alam Fernandez Stock Screener — client app. Fundamentals from SEC EDGAR filings; no market prices. */
 import { store } from './store.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -28,7 +28,7 @@ const fmt = {
 };
 const fv = (k, v) => fmt[S.meta.metrics[k]?.unit || 'n'](v);
 const ZONE_NOTE = 'Altman Z-score zone, a statistical model from filed financials, not a prediction, rating or recommendation.';
-const NOTICE = 'For informational purposes only. Not investment advice and not a recommendation to buy, sell or hold any security. Figures are taken from company filings on SEC EDGAR and may be delayed, incomplete or inaccurate. AF Strategic Technologies is not affiliated with or endorsed by the U.S. SEC. Do your own research and consult a licensed financial advisor before making investment decisions.';
+const NOTICE = 'For informational purposes only. Not investment advice and not a recommendation to buy, sell or hold any security. Figures are taken from company filings on SEC EDGAR and may be delayed, incomplete or inaccurate. Alam Fernandez is not affiliated with or endorsed by the U.S. SEC. Do your own research and consult a licensed financial advisor before making investment decisions.';
 const NOTICE_HEAD = NOTICE.slice(0, NOTICE.indexOf(' Figures'));
 const signed = new Set(['g', 'nig', 'epsg', 'fcfg', 'cagr3', 'cagr5', 'epscagr3', 'nm', 'om', 'fm', 'em', 'roe', 'roa', 'roic']);
 const tone = v => v == null || isNaN(v) || Math.abs(v) < 0.05 ? '' : v > 0 ? 'up' : 'down';
@@ -411,7 +411,7 @@ async function renderCompany(cik) {
      <div class="row-c"><a class="btn pri" href="https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${cik}" target="_blank" rel="noopener">Open filings on SEC EDGAR ${ICON.ext}</a><a class="btn" href="#/">Back to screener</a></div></div></div>`;
     return;
   }
-  document.title = `${d.n}${d.t ? ` (${d.t})` : ''} · AF Strategic Stock Screener`;
+  document.title = `${d.n}${d.t ? ` (${d.t})` : ''} · Alam Fernandez Stock Screener`;
   const i = S.byCik.get(cik), m = d.m, wl = store.inWatch(cik), cm = store.inCompare(cik);
   const reasons = i != null ? passReasons(i, store.lastFilters()) : [];
   const pf = d.q?.piotroski || [], az = d.q?.altman || {}, peers = peerList(i, 6);
@@ -522,14 +522,14 @@ function renderWatch() {
 
 /* ---------------- legal (copy for counsel review before launch) ---------------- */
 const LEGAL = {
-  terms: ['Terms of Use', `<p>These terms govern your use of AF Strategic Stock Screener (the “Service”), provided by AF Strategic. By using the Service or creating an account you agree to them.</p>
-   <h2>The Service</h2><p>The Service presents financial-statement data that companies file with the U.S. Securities and Exchange Commission, retrieved from SEC EDGAR. AF Strategic does not create, audit or verify that data. Filings can contain errors and can be amended or restated.</p>
+  terms: ['Terms of Use', `<p>These terms govern your use of Alam Fernandez Stock Screener (the “Service”), provided by Alam Fernandez. By using the Service or creating an account you agree to them.</p>
+   <h2>The Service</h2><p>The Service presents financial-statement data that companies file with the U.S. Securities and Exchange Commission, retrieved from SEC EDGAR. Alam Fernandez does not create, audit or verify that data. Filings can contain errors and can be amended or restated.</p>
    <h2>No investment advice</h2><p>Nothing in the Service is investment, legal, tax or accounting advice, or a recommendation to buy, sell or hold any security. You are solely responsible for your decisions.</p>
    <h2>Accounts and workspaces</h2><p>Workspace owners decide who can access their workspace and are responsible for their members' use of it. Keep your sign-in credentials confidential and tell us promptly about any unauthorized use.</p>
    <h2>Acceptable use</h2><p>Do not disrupt the Service, attempt to access another workspace's data, scrape the Service at scale, or resell it without written permission.</p>
-   <h2>Disclaimer and limitation of liability</h2><p>The Service is provided “as is” without warranties of any kind. To the extent permitted by law, AF Strategic is not liable for losses arising from use of, or inability to use, the Service or its data.</p>
+   <h2>Disclaimer and limitation of liability</h2><p>The Service is provided “as is” without warranties of any kind. To the extent permitted by law, Alam Fernandez is not liable for losses arising from use of, or inability to use, the Service or its data.</p>
    <h2>Changes and contact</h2><p>We may update these terms and will post the revised date on this page. Questions: afstrategic@gmail.com.</p>`],
-  privacy: ['Privacy Notice', `<p>This notice explains what AF Strategic Stock Screener collects, why, and the choices you have.</p>
+  privacy: ['Privacy Notice', `<p>This notice explains what Alam Fernandez Stock Screener collects, why, and the choices you have.</p>
    <h2>Without an account</h2><p>Your watchlist, saved screens and settings stay in your browser's local storage on your device. We do not use advertising or third-party analytics trackers.</p>
    <h2>With an account</h2><p>We store your email address, display name, workspace membership and role, and your workspace's watchlists, saved screens and settings in Google Firebase so they sync across devices. Each workspace's data is isolated and readable only by its members.</p>
    <h2>Service providers</h2><p>Hosting and accounts are provided by Google Firebase. Company data comes from SEC EDGAR. Your searches stay in your browser unless you open a link to SEC EDGAR.</p>
@@ -586,7 +586,7 @@ function paintAccount() {
   const av = $('#acct-av'); av.textContent = u ? (u.displayName || u.email || '?').slice(0, 1).toUpperCase() : ''; av.hidden = !u;
   const b = store.brand(), root = document.documentElement.style;
   if (b?.color && /^#[0-9a-f]{6}$/i.test(b.color)) root.setProperty('--accent', b.color); else root.removeProperty('--accent');
-  $('.brand-t').innerHTML = b?.name ? `${esc(b.name)} <b>Screener</b>` : 'AF Strategic <b>Screener</b>';
+  $('.brand-t').innerHTML = b?.name ? `${esc(b.name)} <b>Screener</b>` : 'Alam Fernandez <b>Screener</b>';
 }
 function accountDialog() {
   const d = $('#auth'), u = store.user();
@@ -627,7 +627,7 @@ function route() {
   const { path, p } = parseHash();
   $$('.nav a').forEach(a => a.removeAttribute('aria-current'));
   const nav = k => $(`[data-nav=${k}]`)?.setAttribute('aria-current', 'page');
-  document.title = 'AF Strategic Stock Screener'; window.onscroll = null;
+  document.title = 'Alam Fernandez Stock Screener'; window.onscroll = null;
   let m;
   if ((m = path.match(/^\/c\/(\d{1,10})$/))) renderCompany(m[1]);
   else if (path === '/compare') { nav('compare'); renderCompare(p); }

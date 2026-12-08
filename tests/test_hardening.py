@@ -18,7 +18,7 @@ import edgar  # noqa: E402
 import screener  # noqa: E402
 
 FIX = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "fixtures")
-UA = "AF Strategic Stock Screener ops@example.com"
+UA = "Alam Fernandez Stock Screener ops@example.com"
 
 
 class FakeClock:
@@ -65,7 +65,7 @@ def settings(tmp, **kw):
 class ConfigTests(unittest.TestCase):
     def test_ua_validation(self):
         self.assertEqual(config.validate_user_agent(UA), UA)
-        for bad in ["", "python-urllib/3.13", "AF Strategic", "nobody@"]:
+        for bad in ["", "python-urllib/3.13", "Alam Fernandez", "nobody@"]:
             with self.assertRaises(config.ConfigError):
                 config.validate_user_agent(bad)
 

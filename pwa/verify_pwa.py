@@ -53,7 +53,7 @@ with sync_playwright() as pw:
     man = cdp.send("Page.getAppManifest")
     check(not man.get("errors"), f"manifest parses without errors ({man.get('errors')})")
     data = json.loads(man["data"])
-    for k, v in {"name": "AF Strategic Stock Screener", "short_name": "AF Screener", "start_url": "/",
+    for k, v in {"name": "Alam Fernandez Stock Screener", "short_name": "AF Screener", "start_url": "/",
                  "display": "standalone", "theme_color": "#FFFFFF", "background_color": "#FFFFFF"}.items():
         check(data.get(k) == v, f"manifest {k} = {data.get(k)!r}")
     inst = cdp.send("Page.getInstallabilityErrors")

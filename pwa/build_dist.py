@@ -23,7 +23,7 @@ import screener  # noqa: E402
 
 DIST = os.path.join(ROOT, "dist")
 ICONS = os.path.join(ROOT, "pwa", "icons")
-NAME = "AF Strategic Stock Screener"
+NAME = "Alam Fernandez Stock Screener"
 
 HEAD = """<link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml"><link rel="icon" href="/icons/favicon.ico" sizes="48x48">
@@ -44,7 +44,7 @@ MANIFEST = {
     ],
 }
 
-SW = """/* AF Strategic Stock Screener service worker. VERSION changes whenever shipped files change. */
+SW = """/* Alam Fernandez Stock Screener service worker. VERSION changes whenever shipped files change. */
 const VERSION = '__VERSION__';
 const SHELL = 'shell-' + VERSION, DATA = 'data-' + VERSION;
 const PRECACHE = __PRECACHE__;

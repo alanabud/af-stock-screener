@@ -261,7 +261,7 @@ class Font(unittest.TestCase):
         except ImportError:
             self.skipTest("fontTools not installed")
         cmap = TTFont(p).getBestCmap()
-        for ch in "AF Strategic $0.9B −—·%":
+        for ch in "Alam Fernandez $0.9B −—·%":
             self.assertIn(ord(ch), cmap, ch)
 
 
@@ -313,7 +313,7 @@ class CollapsedHeaderTest(unittest.TestCase):
 LEGAL = (
     "For informational purposes only. Not investment advice and not a recommendation to buy, sell or hold any "
     "security. Figures are taken from company filings on SEC EDGAR and may be delayed, incomplete or inaccurate. "
-    "AF Strategic Technologies is not affiliated with or endorsed by the U.S. SEC. Do your own research and "
+    "Alam Fernandez is not affiliated with or endorsed by the U.S. SEC. Do your own research and "
     "consult a licensed financial advisor before making investment decisions."
 )
 KEY_PHRASES = ("For informational purposes only", "Not investment advice", "not a recommendation to buy, sell or hold",

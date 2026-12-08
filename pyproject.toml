@@ -1,7 +1,7 @@
 [project]
 name = "af-strategic-stock-screener"
 version = "1.0.0"
-description = "AF Strategic Stock Screener: fundamentals and filing digest from SEC EDGAR public data"
+description = "Alam Fernandez Stock Screener: fundamentals and filing digest from SEC EDGAR public data"
 requires-python = ">=3.11"
 dependencies = []
 

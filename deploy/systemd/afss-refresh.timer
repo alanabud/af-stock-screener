@@ -1,5 +1,5 @@
 [Unit]
-Description=AF Strategic Stock Screener refresh, weekdays 07:15 America/New_York
+Description=Alam Fernandez Stock Screener refresh, weekdays 07:15 America/New_York
 
 [Timer]
 OnCalendar=Mon..Fri *-*-* 07:15:00 America/New_York

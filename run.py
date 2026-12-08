@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AF Strategic Stock Screener entrypoint.
+"""Alam Fernandez Stock Screener entrypoint.
 
   python3 run.py refresh            # screener (data.json + dashboards) + digest; exit 1 only if every ticker failed
   python3 run.py screener
@@ -19,7 +19,7 @@ from edgar import Client
 
 
 def main(argv=None) -> int:
-    p = argparse.ArgumentParser(prog="run.py", description="AF Strategic Stock Screener")
+    p = argparse.ArgumentParser(prog="run.py", description="Alam Fernandez Stock Screener")
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("refresh")
     sub.add_parser("screener")

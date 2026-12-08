@@ -1,4 +1,4 @@
-# AF Strategic Stock Screener
+# Alam Fernandez Stock Screener
 
 Company fundamentals and filing activity for a watchlist, built only from **SEC EDGAR** public data
 (`company_tickers.json`, `data.sec.gov` XBRL companyfacts and submissions). Python 3.11+ standard library; no API keys.
